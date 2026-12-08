@@ -67,14 +67,36 @@ public class CompatibilityService {
         String lower = Normalizer.normalize(tier, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .toLowerCase();
+
+        // CS2 Premier CS Rating (ex.: "15.000", "20.000+", "CS Rating 12.500", "10k")
+        if (lower.contains("rating") || lower.contains("premier") || lower.matches(".*\\d[\\d.,]*k.*") || lower.matches("^\\d{4,6}\\+?$")) {
+            String digits = lower.replaceAll("[^0-9]", "");
+            if (!digits.isBlank()) {
+                int val = Integer.parseInt(digits);
+                if (lower.contains("k") && val < 100) val *= 1000;
+                if (val >= 25000) return 27;
+                if (val >= 20000) return 25;
+                if (val >= 15000) return 21;
+                if (val >= 10000) return 18;
+                if (val >= 5000) return 14;
+                return 9;
+            }
+        }
+
+        // CS2 Patentes Competitivo e LoL completo
         if (lower.contains("radiante") || lower.contains("radiant") || lower.contains("global") || lower.contains("desafiante") || lower.contains("challenger")) return 27;
-        if (lower.contains("imortal") || lower.contains("immortal") || lower.contains("supremo") || lower.contains("grao-mestre") || lower.contains("grandmaster")) return 25;
-        if (lower.contains("ascendente") || lower.contains("ascendant") || lower.contains("aguia") || lower.contains("mestre")) return 21;
-        if (lower.contains("diamante") || lower.contains("diamond") || lower.contains("xerife") || lower.contains("esmeralda")) return 19;
-        if (lower.contains("platina") || lower.contains("platinum") || lower.contains("ak") || lower.contains("guardiao")) return 16;
-        if (lower.contains("ouro") || lower.contains("gold") || lower.contains("nova")) return 13;
-        if (lower.contains("prata") || lower.contains("silver")) return 10;
-        if (lower.contains("bronze")) return 7;
+        if (lower.contains("grao-mestre") || lower.contains("grao mestre") || lower.contains("grandmaster")) return 25;
+        if (lower.contains("imortal") || lower.contains("immortal") || lower.contains("supremo") || lower.contains("supreme")) return 24;
+        if (lower.contains("aguia ii") || lower.contains("aguia i") || lower.contains("aguia") || lower.contains("eagle") || lower.contains("mestre") || lower.contains("master")) {
+            if (!lower.contains("guardiao") && !lower.contains("ouro")) return 22;
+        }
+        if (lower.contains("ascendente") || lower.contains("ascendant")) return 21;
+        if (lower.contains("diamante") || lower.contains("diamond") || lower.contains("xerife")) return 19;
+        if (lower.contains("esmeralda") || lower.contains("emerald") || lower.contains("ak cruzada")) return 17;
+        if (lower.contains("platina") || lower.contains("platinum") || lower.contains("ak") || lower.contains("guardiao")) return 15;
+        if (lower.contains("ouro") || lower.contains("gold") || lower.contains("nova")) return 12;
+        if (lower.contains("prata") || lower.contains("silver")) return 9;
+        if (lower.contains("bronze")) return 6;
         if (lower.contains("ferro") || lower.contains("iron")) return 4;
         return 15;
     }

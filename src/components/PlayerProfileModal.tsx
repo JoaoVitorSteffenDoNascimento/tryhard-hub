@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X, Copy, Check, Star, Flag, UserPlus } from 'lucide-react';
 import { RankBadge } from './RankBadge';
-import type { MatchRecord, PartnerReviewItem, UserProfile } from '../types';
+import { getVisualAssetForGame, resolveGameProfile } from '../constants/gameOptions';
+import type { GameCode, MatchRecord, PartnerReviewItem, UserProfile } from '../types';
 import { api } from '../services/api';
 
 interface PlayerProfileModalProps {
   player: UserProfile;
+  selectedGame?: GameCode;
   currentUserId: number;
   matches: MatchRecord[];
   alreadyInGroup: boolean;
@@ -17,6 +19,7 @@ interface PlayerProfileModalProps {
 
 export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   player,
+  selectedGame = 'VALORANT',
   currentUserId,
   matches,
   alreadyInGroup,
@@ -49,6 +52,13 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   }, [player.id]);
 
   const isSelf = player.id === currentUserId;
+  const gp = resolveGameProfile(player, selectedGame);
+  const kdVal = gp.kdRatio ?? player.kdRatio ?? 0;
+  const wrVal = gp.winRate ?? player.winRate ?? 0;
+  const adrVal = gp.adr ?? player.adr ?? 0;
+  const kdaVal = gp.kda ?? kdVal;
+  const csMinVal = gp.csPerMin ?? 0;
+  const statsVerified = gp.statsVerified ?? player.statsVerified;
 
   function copyText(text: string, field: 'riot' | 'discord') {
     navigator.clipboard?.writeText(text).catch(() => {});
@@ -109,7 +119,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             <img
               src={
                 player.discordAvatarUrl ||
-                `/assets/agents/icon-${player.avatarAgent || 'omen'}.png`
+                getVisualAssetForGame(selectedGame, gp.avatarItem || player.avatarAgent, gp.roleName, 'icon')
               }
               alt={player.displayName}
               className="w-11 h-11 rounded-[4px] object-cover border border-[#3B5570]"
@@ -117,7 +127,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             <div>
               <div className="text-[16px] font-bold text-white">{player.displayName}</div>
               <div className="text-[12px] text-[#A2B6C9] flex items-center gap-2">
-                <RankBadge rankTier={player.rankTier} size="xs" />
+                <RankBadge rankTier={gp.rankTier || player.rankTier} game={selectedGame} size="xs" />
                 {!isSelf && (
                   <span className="text-[#2DD4A0] font-semibold">
                     • {player.compatibility ?? 85}% compatível
@@ -202,7 +212,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
           {tab === 'perfil' && (
             <div className="space-y-4">
-              {player.statsVerified ? (
+              {statsVerified ? (
                 <div className="px-3 py-1.5 rounded bg-[#2DD4A0]/12 border border-[#2DD4A0]/35 text-[11px] text-[#7EF0CB]">
                   ✓ Estatísticas verificadas
                 </div>
@@ -213,12 +223,27 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               )}
 
               <div className="grid grid-cols-4 gap-2 text-center">
-                {[
-                  ['K/D', player.kdRatio.toFixed(2)],
-                  ['Win Rate', `${player.winRate.toFixed(1)}%`],
-                  ['ADR', player.adr.toFixed(1)],
-                  ['Reputação', `★ ${player.reputationScore.toFixed(1)}`],
-                ].map(([label, val]) => (
+                {(selectedGame === 'LOL'
+                  ? [
+                      ['KDA', kdaVal.toFixed(2)],
+                      ['Win Rate', `${wrVal.toFixed(1)}%`],
+                      ['CS/min', csMinVal.toFixed(1)],
+                      ['Reputação', `★ ${player.reputationScore.toFixed(1)}`],
+                    ]
+                  : selectedGame === 'CS2'
+                    ? [
+                        ['K/D', kdVal.toFixed(2)],
+                        ['Win Rate', `${wrVal.toFixed(1)}%`],
+                        ['ADR / RTG', (gp.rating ?? 0) > 0 ? (gp.rating ?? 0).toFixed(2) : adrVal.toFixed(1)],
+                        ['Reputação', `★ ${player.reputationScore.toFixed(1)}`],
+                      ]
+                    : [
+                        ['K/D', kdVal.toFixed(2)],
+                        ['Win Rate', `${wrVal.toFixed(1)}%`],
+                        ['ADR', adrVal.toFixed(1)],
+                        ['Reputação', `★ ${player.reputationScore.toFixed(1)}`],
+                      ]
+                ).map(([label, val]) => (
                   <div key={label} className="rounded bg-[#121D29] border border-[#223548] p-2.5">
                     <div className="text-[10px] uppercase text-[#8398AD]">{label}</div>
                     <div className="text-[15px] font-bold text-white mt-0.5">{val}</div>
@@ -301,25 +326,16 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   Contatos para Jogar
                 </div>
 
-                <div className="flex items-center justify-between text-[13px]">
-                  <span className="text-[#889CB0]">Riot ID:</span>
-                  <div className="flex items-center gap-2">
-                    {player.riotVerified ? (
-                      <span className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
-                        Verificado
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.5 rounded bg-[#64748B]/15 border border-[#64748B]/30 text-[10px] text-[#94A3B8]">
-                        Não verificado
-                      </span>
-                    )}
+                {selectedGame === 'CS2' ? (
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-[#889CB0]">Steam ID:</span>
                     <button
                       type="button"
-                      onClick={() => copyText(player.riotId || player.displayName, 'riot')}
+                      onClick={() => copyText(player.steamId || player.displayName, 'riot')}
                       className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
                     >
-                      <span>{player.riotId || 'Não informado'}</span>
-                      {player.riotId &&
+                      <span>{player.steamId || 'Não informado'}</span>
+                      {player.steamId &&
                         (copiedField === 'riot' ? (
                           <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
                         ) : (
@@ -327,7 +343,35 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                         ))}
                     </button>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-[#889CB0]">Riot ID:</span>
+                    <div className="flex items-center gap-2">
+                      {player.riotVerified ? (
+                        <span className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
+                          Verificado
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded bg-[#64748B]/15 border border-[#64748B]/30 text-[10px] text-[#94A3B8]">
+                          Não verificado
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => copyText(player.riotId || player.displayName, 'riot')}
+                        className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
+                      >
+                        <span>{player.riotId || 'Não informado'}</span>
+                        {player.riotId &&
+                          (copiedField === 'riot' ? (
+                            <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
+                          ))}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-[13px]">
                   <span className="text-[#889CB0]">Discord:</span>

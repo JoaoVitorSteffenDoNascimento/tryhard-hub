@@ -4,6 +4,7 @@ import type {
   FeedbackSummary,
   FixedGroup,
   GameCode,
+  GameProfileData,
   GroupInviteItem,
   MatchRecord,
   PartnerReviewItem,
@@ -39,22 +40,48 @@ export function setToken(token: string | null) {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestInit & { suppressGlobalError?: boolean } = {}
+): Promise<T> {
   const token = getToken();
+  const { suppressGlobalError, ...fetchOptions } = options;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string> | undefined),
+    ...(fetchOptions.headers as Record<string, string> | undefined),
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}/api${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, {
+      ...fetchOptions,
+      headers,
+      signal: fetchOptions.signal || controller.signal,
+    });
+  } catch (err) {
+    window.clearTimeout(timeoutId);
+    const status = err instanceof DOMException && err.name === 'AbortError' ? 504 : 502;
+    if (!suppressGlobalError) {
+      window.dispatchEvent(new CustomEvent('tryhard:http-error', { detail: { status } }));
+    }
+    throw new ApiError(
+      status === 504 ? 'A resposta demorou mais que o esperado.' : 'Perdemos a conexão no caminho.',
+      status
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (!suppressGlobalError && [500, 502, 503, 504].includes(res.status)) {
+      window.dispatchEvent(new CustomEvent('tryhard:http-error', { detail: { status: res.status } }));
+    }
     throw new ApiError(data.error || `Erro na requisição (${res.status})`, res.status);
   }
   return data as T;
@@ -82,6 +109,7 @@ export const api = {
   login: (email: string, password: string) =>
     request<{ token: string; user: UserProfile }>('/auth/login', {
       method: 'POST',
+      suppressGlobalError: true,
       body: JSON.stringify({ email, password }),
     }),
 
@@ -90,6 +118,7 @@ export const api = {
     email: string;
     password: string;
     riotId?: string;
+    steamId?: string;
     discordHandle?: string;
     game?: GameCode;
     games?: GameCode[];
@@ -106,14 +135,20 @@ export const api = {
   }) =>
     request<{ token: string; user: UserProfile }>('/auth/register', {
       method: 'POST',
+      suppressGlobalError: true,
       body: JSON.stringify(payload),
     }),
 
-  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST', suppressGlobalError: true }),
 
   me: () => request<{ user: UserProfile }>('/auth/me'),
 
-  updateProfile: (payload: Partial<UserProfile> & { manualStats?: boolean }) =>
+  updateProfile: (
+    payload: Partial<UserProfile> & {
+      manualStats?: boolean;
+      gameProfile?: Partial<GameProfileData> & { game: GameCode; manualStats?: boolean };
+    }
+  ) =>
     request<{ user: UserProfile }>('/profile', {
       method: 'PUT',
       body: JSON.stringify(payload),
@@ -129,14 +164,17 @@ export const api = {
 
   deleteAccount: () => request<{ deleted: boolean }>('/profile', { method: 'DELETE' }),
 
-  syncTracker: () =>
+  syncTracker: (payload?: { game?: GameCode; steamId?: string; riotId?: string }) =>
     request<{
       synced: boolean;
       source: string;
       message: string;
       syncedAt: string;
       user: UserProfile;
-    }>('/tracker/sync', { method: 'POST' }),
+    }>('/tracker/sync', {
+      method: 'POST',
+      body: payload ? JSON.stringify(payload) : undefined,
+    }),
 
   startRiotVerification: (riotId: string) =>
     request<{
@@ -168,6 +206,7 @@ export const api = {
     schedule?: string;
     partyMode?: string;
     playFrequency?: string;
+    role?: string;
     discord?: boolean;
     mic?: boolean;
     calm?: boolean;
@@ -181,6 +220,7 @@ export const api = {
     if (params.schedule) qs.set('schedule', params.schedule);
     if (params.partyMode && params.partyMode !== 'todos') qs.set('partyMode', params.partyMode);
     if (params.playFrequency && params.playFrequency !== 'Todos') qs.set('playFrequency', params.playFrequency);
+    if (params.role && params.role !== 'Todas') qs.set('role', params.role);
     if (params.discord) qs.set('discord', 'true');
     if (params.mic) qs.set('mic', 'true');
     if (params.calm) qs.set('calm', 'true');

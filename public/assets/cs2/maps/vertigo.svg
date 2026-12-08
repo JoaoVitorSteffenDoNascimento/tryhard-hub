@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="g_vertigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0C141D"/>
+      <stop offset="100%" stop-color="#182330"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#g_vertigo)"/>
+  <path d="M12 28 H54 L66 42 H108 M12 72 H42 L58 58 H108 M36 12 V50 L50 64 V108 M84 12 V108" stroke="#94A3B8" stroke-opacity="0.28" stroke-width="2" fill="none"/>
+  <rect x="22" y="22" width="22" height="18" rx="1" stroke="#94A3B8" stroke-opacity="0.55" fill="#94A3B8" fill-opacity="0.12"/>
+  <rect x="74" y="70" width="24" height="22" rx="1" stroke="#94A3B8" stroke-opacity="0.55" fill="#94A3B8" fill-opacity="0.12"/>
+  <circle cx="60" cy="60" r="22" fill="#0B121B" stroke="#94A3B8" stroke-width="2"/>
+  <text x="60" y="56" text-anchor="middle" fill="#94A3B8" font-family="sans-serif" font-weight="800" font-size="10" letter-spacing="1">CS2</text>
+  <text x="60" y="70" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="700" font-size="9" letter-spacing="0.8">VERTIGO</text>
+</svg>

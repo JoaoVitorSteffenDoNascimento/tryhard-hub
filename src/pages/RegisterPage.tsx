@@ -43,6 +43,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
   const [game, setGame] = useState<GameCode>('VALORANT');
   const [games, setGames] = useState<GameCode[]>(['VALORANT']);
   const [riotId, setRiotId] = useState('');
+  const [steamId, setSteamId] = useState('');
   const [discordHandle, setDiscordHandle] = useState('');
   const [rankTier, setRankTier] = useState('Diamante II');
   const [roleName, setRoleName] = useState('Flex');
@@ -93,7 +94,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
         displayName: displayName.trim(),
         email: email.trim(),
         password,
-        riotId: riotId.trim() || displayName.trim(),
+        riotId: riotId.trim() || (game !== 'CS2' ? displayName.trim() : ''),
+        steamId: steamId.trim(),
         discordHandle: discordHandle.trim(),
         game,
         games: games.length > 0 ? games : [game],
@@ -409,15 +411,25 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
 
                   <div>
                     <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                      RIOT ID (OPCIONAL)
+                      {game === 'CS2' ? 'STEAM ID / PERFIL (OPCIONAL)' : 'RIOT ID (OPCIONAL)'}
                     </label>
-                    <input
-                      type="text"
-                      value={riotId}
-                      onChange={(e) => setRiotId(e.target.value)}
-                      placeholder="Ex: Steffen#BR1"
-                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
-                    />
+                    {game === 'CS2' ? (
+                      <input
+                        type="text"
+                        value={steamId}
+                        onChange={(e) => setSteamId(e.target.value)}
+                        placeholder="Ex: 76561198000000000 ou /id/nick"
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={riotId}
+                        onChange={(e) => setRiotId(e.target.value)}
+                        placeholder="Ex: Steffen#BR1"
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      />
+                    )}
                   </div>
 
                   <div>

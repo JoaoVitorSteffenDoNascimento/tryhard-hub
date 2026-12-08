@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#0B131C"/>
+  <circle cx="60" cy="54" r="44" fill="#2DD4A0" fill-opacity="0.09" stroke="#2DD4A0" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M60 20 L92 34 V62 C92 84 74 96 60 102 C46 96 28 84 28 62 V34 Z M48 60 H72 M60 48 V72" fill="none" stroke="#2DD4A0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="96" width="84" height="16" rx="2" fill="#101C28" stroke="#2DD4A0" stroke-opacity="0.45"/>
+  <text x="60" y="108" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="9" letter-spacing="1.2">SUPORTE</text>
+</svg>

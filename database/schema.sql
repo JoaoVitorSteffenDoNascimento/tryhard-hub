@@ -51,7 +51,9 @@ CREATE TABLE IF NOT EXISTS users (
   play_frequency VARCHAR(40) DEFAULT '3 a 5x por semana',
   games_json TEXT DEFAULT '["VALORANT"]',
   is_moderator BOOLEAN DEFAULT FALSE,
-  restricted_until TIMESTAMP
+  restricted_until TIMESTAMP,
+  steam_id VARCHAR(120),
+  game_profiles_json TEXT DEFAULT '{}'
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_search_attrs

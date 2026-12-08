@@ -171,6 +171,12 @@ public class User {
     @Column(name = "restricted_until")
     private Instant restrictedUntil;
 
+    @Column(name = "steam_id", length = 120)
+    private String steamId;
+
+    @Column(name = "game_profiles_json", columnDefinition = "TEXT")
+    private String gameProfilesJson = "{}";
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getDisplayName() { return displayName; }
@@ -273,4 +279,8 @@ public class User {
     public void setIsModerator(Boolean isModerator) { this.isModerator = isModerator; }
     public Instant getRestrictedUntil() { return restrictedUntil; }
     public void setRestrictedUntil(Instant restrictedUntil) { this.restrictedUntil = restrictedUntil; }
+    public String getSteamId() { return steamId; }
+    public void setSteamId(String steamId) { this.steamId = steamId; }
+    public String getGameProfilesJson() { return gameProfilesJson; }
+    public void setGameProfilesJson(String gameProfilesJson) { this.gameProfilesJson = gameProfilesJson; }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Star, Flag } from 'lucide-react';
 import type { GameCode, MatchRecord, UserProfile } from '../types';
-import { AGENT_OPTIONS } from '../constants/gameOptions';
+import { GAME_META, getHighlightOptionsForGame, getVisualAssetForGame } from '../constants/gameOptions';
 import { api } from '../services/api';
 
 interface RegisterMatchModalProps {
@@ -21,12 +21,14 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const highlightOptions = getHighlightOptionsForGame(selectedGame);
+  const meta = GAME_META[selectedGame];
   const [matchState, setMatchState] = useState<'ENCERRADA' | 'EM_ANDAMENTO'>(
     initialMatch?.status || 'ENCERRADA'
   );
   const [result, setResult] = useState<'VITÓRIA' | 'DERROTA'>(initialMatch?.result || 'VITÓRIA');
-  const [score, setScore] = useState(initialMatch?.score || '13 - 9');
-  const [agent, setAgent] = useState(initialMatch?.agent || 'Omen');
+  const [score, setScore] = useState(initialMatch?.score || meta.defaultScore);
+  const [agent, setAgent] = useState(initialMatch?.agent || highlightOptions[0].label);
   const [rrDelta, setRrDelta] = useState(initialMatch?.rrDelta ?? 18);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
@@ -213,7 +215,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
                               <img
-                                src={`/assets/agents/icon-${tm.agent || 'omen'}.png`}
+                                src={getVisualAssetForGame(initialMatch.game || selectedGame, tm.agent, undefined, 'icon')}
                                 alt={tm.name}
                                 className="w-7 h-7 rounded-full border border-[#344B61]"
                               />
@@ -337,19 +339,19 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Agente / Personagem</label>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">{meta.itemLabel}</label>
                   <select
                     value={agent}
                     onChange={(e) => setAgent(e.target.value)}
                     className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
                   >
-                    {AGENT_OPTIONS.map((a) => (
+                    {highlightOptions.map((a) => (
                       <option key={a.slug} value={a.label}>{a.label}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Variação RR / PDL</label>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Variação ({meta.pointsUnit})</label>
                   <input
                     type="number"
                     value={rrDelta}

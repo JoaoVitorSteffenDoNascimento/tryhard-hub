@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, Star } from 'lucide-react';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
-import { PLAY_FREQUENCIES } from '../constants/gameOptions';
+import {
+  ELO_RANGES_BY_GAME,
+  GAME_META,
+  getVisualAssetForGame,
+  PLAY_FREQUENCIES,
+  resolveGameProfile,
+  ROLES_BY_GAME,
+} from '../constants/gameOptions';
 import type {
   AvailabilityNotification,
   FeedbackSummary,
@@ -17,6 +24,7 @@ export interface PartnerFilters {
   schedule: string;
   partyMode: string;
   playFrequency: string;
+  role: string;
   discord: boolean;
   mic: boolean;
   calm: boolean;
@@ -43,13 +51,6 @@ interface FindPartnersPageProps {
   onCreateGroup: () => void;
 }
 
-const ELO_RANGES = [
-  { value: 'todos', label: 'Todos os Elos', minSlug: 'platina-3', maxSlug: 'radiante' },
-  { value: 'platina3-ascendente1', label: 'Platina III – Ascendente I', minSlug: 'platina-3', maxSlug: 'ascendente-1' },
-  { value: 'ouro1-platina2', label: 'Ouro I – Platina II', minSlug: 'ouro-1', maxSlug: 'platina-2' },
-  { value: 'diamante1-imortal1', label: 'Diamante I – Imortal I', minSlug: 'diamante-1', maxSlug: 'imortal-1' },
-];
-
 export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
   selectedGame,
   players,
@@ -74,8 +75,20 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
   const [fbComment, setFbComment] = useState(feedbackSummary?.userComment || '');
   const [fbSaving, setFbSaving] = useState(false);
 
+  const eloRanges = ELO_RANGES_BY_GAME[selectedGame] || ELO_RANGES_BY_GAME.VALORANT;
+  const roleOptions = ROLES_BY_GAME[selectedGame] || ROLES_BY_GAME.VALORANT;
+
+  useEffect(() => {
+    setDraft((prev) => ({
+      ...prev,
+      eloRange: 'todos',
+      role: 'Todas',
+    }));
+    setEloDropdownOpen(false);
+  }, [selectedGame]);
+
   const memberIds = new Set(activeGroup.members.map((m) => m.user.id));
-  const currentEloOption = ELO_RANGES.find((e) => e.value === draft.eloRange) || ELO_RANGES[0];
+  const currentEloOption = eloRanges.find((e) => e.value === draft.eloRange) || eloRanges[0];
 
   const CheckboxRow: React.FC<{
     label: string;
@@ -104,7 +117,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
     <div className="flex-1 w-full max-w-[1440px] mx-auto px-5 py-5">
       <div className="mb-4">
         <h1 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white leading-none">
-          BUSCAR PARCEIROS &nbsp;•&nbsp; {selectedGame}
+          BUSCAR PARCEIROS &nbsp;•&nbsp; {GAME_META[selectedGame].shortName}
         </h1>
         <p className="text-[12px] text-[#8FA2B5] mt-1">
           Jogadores ordenados por afinidade com suas preferências, elo, estatísticas e objetivos
@@ -149,11 +162,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                 className="w-full h-9 px-3 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white flex items-center justify-between cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  <img
-                    src={`/assets/ranks/${currentEloOption.minSlug}.png`}
-                    alt=""
-                    className="w-4 h-4 object-contain"
-                  />
+                  <RankBadge rankTier={currentEloOption.sampleRank} game={selectedGame} size="xs" showLabel={false} />
                   <span>{currentEloOption.label}</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-[#8DA2B6] shrink-0" />
@@ -161,7 +170,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
 
               {eloDropdownOpen && (
                 <div className="absolute left-0 right-0 top-[62px] rounded bg-[#101A25] border border-[#273D53] shadow-2xl py-1 z-30">
-                  {ELO_RANGES.map((opt) => (
+                  {eloRanges.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
@@ -169,13 +178,33 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                         setDraft({ ...draft, eloRange: opt.value });
                         setEloDropdownOpen(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-[12px] text-[#DCE6F0] hover:bg-[#1A2B3C] cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-[12px] text-[#DCE6F0] hover:bg-[#1A2B3C] cursor-pointer flex items-center gap-2"
                     >
-                      {opt.label}
+                      <RankBadge rankTier={opt.sampleRank} game={selectedGame} size="xs" showLabel={false} />
+                      <span>{opt.label}</span>
                     </button>
                   ))}
                 </div>
               )}
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                {selectedGame === 'LOL' ? 'Rota' : 'Função'}
+              </label>
+              <div className="relative">
+                <select
+                  value={draft.role || 'Todas'}
+                  onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+                  className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
+                >
+                  <option value="Todas">Todas as {selectedGame === 'LOL' ? 'Rotas' : 'Funções'}</option>
+                  {roleOptions.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
 
             <div>
@@ -291,6 +320,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                     schedule: 'Todos',
                     partyMode: 'todos',
                     playFrequency: 'Todos',
+                    role: 'Todas',
                     discord: false,
                     mic: false,
                     calm: false,
@@ -325,10 +355,19 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
               players.map((player) => {
                 const alreadyInGroup = memberIds.has(player.id);
                 const inviteSent = invitedUserIds.has(player.id);
+                const gp = resolveGameProfile(player, selectedGame);
                 const icons =
-                  player.topAgentsIcons && player.topAgentsIcons.length > 0
-                    ? player.topAgentsIcons
-                    : [player.avatarAgent];
+                  gp.topIcons && gp.topIcons.length > 0
+                    ? gp.topIcons
+                    : [gp.avatarItem || player.avatarAgent];
+                const kdVal = gp.kdRatio ?? player.kdRatio ?? 0;
+                const wrVal = gp.winRate ?? player.winRate ?? 0;
+                const adrVal = gp.adr ?? player.adr ?? 0;
+                const kdaVal = gp.kda ?? kdVal;
+                const csMinVal = gp.csPerMin ?? 0;
+                const kpVal = gp.kpPct ?? 0;
+                const ratingVal = gp.rating ?? 0;
+                const verifiedStats = gp.statsVerified ?? player.statsVerified;
 
                 return (
                   <article
@@ -340,7 +379,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                         <img
                           src={
                             player.discordAvatarUrl ||
-                            `/assets/agents/icon-${player.avatarAgent || 'omen'}.png`
+                            getVisualAssetForGame(selectedGame, gp.avatarItem || player.avatarAgent, gp.roleName, 'icon')
                           }
                           alt={player.displayName}
                           className="w-11 h-11 rounded-full object-cover border border-[#38526B] bg-[#0B121A] shrink-0"
@@ -348,23 +387,23 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                         <div className="min-w-0">
                           <div className="text-[15px] font-semibold text-white truncate flex items-center gap-1.5 flex-wrap">
                             <span className="truncate">{player.displayName}</span>
-                            {player.statsVerified ? (
+                            {verifiedStats ? (
                               <span
-                                title="Riot ID e estatísticas verificados"
+                                title="Conta e estatísticas verificadas"
                                 className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
                               >
                                 Verificado ✓
                               </span>
-                            ) : player.riotVerified ? (
+                            ) : player.riotVerified && selectedGame === 'VALORANT' ? (
                               <>
                                 <span
-                                  title={`Riot ID verificado (${player.riotVerificationMethod || 'Oficial'})`}
+                                  title="Conta Riot verificada"
                                   className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
                                 >
                                   Riot ✓
                                 </span>
                                 <span
-                                  title="Estatísticas e ranking alterados ou informados manualmente"
+                                  title="Estatísticas e ranking informados manualmente"
                                   className="px-1.5 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[9px] font-semibold uppercase text-[#FCD34D] shrink-0"
                                 >
                                   Stats não verificados
@@ -380,29 +419,51 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                             )}
                           </div>
                           <div className="text-[12px] text-[#B7C7D6] flex items-center gap-1.5 flex-wrap">
-                            <RankBadge rankTier={player.rankTier} size="xs" />
+                            <RankBadge rankTier={gp.rankTier || player.rankTier} game={selectedGame} size="xs" />
+                            <span className="text-[#6E8499]">•</span>
+                            <span className="text-[#C8D5E3]">{gp.roleName || player.roleName}</span>
                             <span className="text-[#6E8499]">•</span>
                             <span className="text-[#2DD4A0] font-semibold">
                               Compatibilidade: {player.compatibility ?? 85}%
                             </span>
-                            {(player.kdRatio > 0 || player.winRate > 0 || player.adr > 0) && (
-                              <>
-                                <span className="text-[#6E8499]">•</span>
-                                <span className="text-[11px] text-[#A2B6C9]">
-                                  K/D {player.kdRatio.toFixed(2)} • WR {player.winRate.toFixed(0)}% • ADR {Math.round(player.adr)}
-                                </span>
-                              </>
+                            {selectedGame === 'LOL' ? (
+                              (kdaVal > 0 || wrVal > 0 || csMinVal > 0) && (
+                                <>
+                                  <span className="text-[#6E8499]">•</span>
+                                  <span className="text-[11px] text-[#A2B6C9]">
+                                    KDA {kdaVal.toFixed(2)} • WR {wrVal.toFixed(0)}% • {csMinVal.toFixed(1)} CS/m{kpVal > 0 ? ` • KP ${Math.round(kpVal)}%` : ''}
+                                  </span>
+                                </>
+                              )
+                            ) : selectedGame === 'CS2' ? (
+                              (kdVal > 0 || wrVal > 0 || adrVal > 0 || ratingVal > 0) && (
+                                <>
+                                  <span className="text-[#6E8499]">•</span>
+                                  <span className="text-[11px] text-[#A2B6C9]">
+                                    K/D {kdVal.toFixed(2)} • WR {wrVal.toFixed(0)}% • ADR {Math.round(adrVal)}{ratingVal > 0 ? ` • RTG ${ratingVal.toFixed(2)}` : ''}
+                                  </span>
+                                </>
+                              )
+                            ) : (
+                              (kdVal > 0 || wrVal > 0 || adrVal > 0) && (
+                                <>
+                                  <span className="text-[#6E8499]">•</span>
+                                  <span className="text-[11px] text-[#A2B6C9]">
+                                    K/D {kdVal.toFixed(2)} • WR {wrVal.toFixed(0)}% • ADR {Math.round(adrVal)}
+                                  </span>
+                                </>
+                              )
                             )}
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {icons.slice(0, 3).map((agentSlug, i) => (
+                        {icons.slice(0, 3).map((itemSlug, i) => (
                           <img
                             key={`${player.id}-ag-${i}`}
-                            src={`/assets/agents/icon-${agentSlug}.png`}
-                            alt={agentSlug}
+                            src={getVisualAssetForGame(selectedGame, itemSlug, gp.roleName, 'icon')}
+                            alt={itemSlug}
                             className="w-8 h-8 rounded-full object-cover border border-[#344B61] bg-[#0B121A]"
                           />
                         ))}
@@ -490,6 +551,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
           <SavedGroupsCard
             groups={groups}
             notifications={notifications}
+            selectedGame={selectedGame}
             onOpenLobby={onOpenLobby}
             onInviteToGroup={(groupId) => {
               const firstCandidate = players.find((p) => !memberIds.has(p.id));

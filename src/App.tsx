@@ -23,14 +23,28 @@ import { VoiceRoomModal } from './components/VoiceRoomModal';
 import { RegisterMatchModal } from './components/RegisterMatchModal';
 import { ModerationModal } from './components/ModerationModal';
 import { RiotVerifyModal } from './components/RiotVerifyModal';
+import { ErrorPage, normalizeErrorCode, type ErrorCode } from './components/ErrorPage';
+import { GAME_META, resolveGameProfile, SLOT_ROLES_BY_GAME } from './constants/gameOptions';
+
+function errorCodeFromPath(pathname: string): ErrorCode | null {
+  const m = pathname.match(/^\/erro\/(\d{3})\/?$/);
+  if (m) {
+    return normalizeErrorCode(Number(m[1]));
+  }
+  const known = ['/', '/login', '/register', '/cadastro', '/lobby', '/buscar', '/perfil'];
+  if (!known.includes(pathname)) {
+    return 404;
+  }
+  return null;
+}
 
 function routeFromPath(pathname: string): AppRoute {
   if (pathname === '/register' || pathname === '/cadastro') return 'register';
-  if (pathname === '/login') return 'login';
+  if (pathname === '/' || pathname === '/login') return 'login';
   if (pathname === '/lobby') return 'lobby';
   if (pathname === '/perfil') return 'perfil';
   if (pathname === '/buscar') return 'buscar';
-  return 'login';
+  return 'error';
 }
 
 function pathFromRoute(route: AppRoute): string {
@@ -38,7 +52,8 @@ function pathFromRoute(route: AppRoute): string {
   if (route === 'login') return '/login';
   if (route === 'lobby') return '/lobby';
   if (route === 'perfil') return '/perfil';
-  return '/buscar';
+  if (route === 'buscar') return '/buscar';
+  return '/erro/404';
 }
 
 const DEFAULT_FILTERS: PartnerFilters = {
@@ -47,6 +62,7 @@ const DEFAULT_FILTERS: PartnerFilters = {
   schedule: 'Todos',
   partyMode: 'todos',
   playFrequency: 'Todos',
+  role: 'Todas',
   discord: false,
   mic: false,
   calm: false,
@@ -56,6 +72,10 @@ const DEFAULT_FILTERS: PartnerFilters = {
 
 export const App: React.FC = () => {
   const [route, setRoute] = useState<AppRoute>(() => routeFromPath(window.location.pathname));
+  const [routeErrorCode, setRouteErrorCode] = useState<ErrorCode | null>(() =>
+    errorCodeFromPath(window.location.pathname)
+  );
+  const [httpErrorCode, setHttpErrorCode] = useState<ErrorCode | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [booting, setBooting] = useState(true);
   const [selectedGame, setSelectedGame] = useState<GameCode>('VALORANT');
@@ -90,6 +110,8 @@ export const App: React.FC = () => {
   }, []);
 
   const navigate = useCallback((next: AppRoute) => {
+    setHttpErrorCode(null);
+    setRouteErrorCode(null);
     setRoute(next);
     const targetPath = pathFromRoute(next);
     if (window.location.pathname !== targetPath) {
@@ -98,9 +120,23 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const onPop = () => setRoute(routeFromPath(window.location.pathname));
+    const onPop = () => {
+      setHttpErrorCode(null);
+      setRoute(routeFromPath(window.location.pathname));
+      setRouteErrorCode(errorCodeFromPath(window.location.pathname));
+    };
+    const onHttpError = (ev: Event) => {
+      const status = (ev as CustomEvent<{ status?: number }>).detail?.status;
+      if (status) {
+        setHttpErrorCode(normalizeErrorCode(status));
+      }
+    };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('tryhard:http-error', onHttpError);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('tryhard:http-error', onHttpError);
+    };
   }, []);
 
   const loadWorkspaceData = useCallback(
@@ -263,7 +299,13 @@ export const App: React.FC = () => {
 
   async function handleGameChange(nextGame: GameCode) {
     setSelectedGame(nextGame);
-    const res = await api.searchPlayers({ game: nextGame, ...filters });
+    const resetFilters: PartnerFilters = {
+      ...filters,
+      eloRange: 'todos',
+      role: 'Todas',
+    };
+    setFilters(resetFilters);
+    const res = await api.searchPlayers({ game: nextGame, ...resetFilters });
     setPlayers(res.players);
     setTotalOnline(res.totalOnline);
   }
@@ -397,10 +439,11 @@ export const App: React.FC = () => {
     );
   }
 
-  async function handleSyncTracker() {
-    const res = await api.syncTracker();
+  async function handleSyncTracker(targetGame?: GameCode) {
+    const g = targetGame || selectedGame;
+    const res = await api.syncTracker({ game: g });
     setUser(res.user);
-    await loadWorkspaceData(selectedGame, filters);
+    await loadWorkspaceData(g, filters);
     showToast(res.message);
     return { synced: res.synced, message: res.message, source: res.source };
   }
@@ -413,6 +456,33 @@ export const App: React.FC = () => {
     );
   }
 
+  const activeError = httpErrorCode || (route === 'error' ? routeErrorCode || 404 : null);
+  if (activeError) {
+    return (
+      <ErrorPage
+        code={activeError}
+        onRetry={() => {
+          setHttpErrorCode(null);
+          if (user) {
+            loadWorkspaceData(selectedGame, filters).catch(() => {});
+          } else {
+            window.location.reload();
+          }
+        }}
+        onGoHome={() => {
+          setHttpErrorCode(null);
+          navigate(user ? 'lobby' : 'login');
+        }}
+        onGoLogin={() => {
+          setHttpErrorCode(null);
+          setToken(null);
+          setUser(null);
+          navigate('login');
+        }}
+      />
+    );
+  }
+
   if (!user) {
     if (route === 'register') {
       return <RegisterPage onNavigate={navigate} onAuthenticated={handleAuthenticated} />;
@@ -420,10 +490,14 @@ export const App: React.FC = () => {
     return <LoginPage onNavigate={navigate} onAuthenticated={handleAuthenticated} />;
   }
 
-  const activeGroup: FixedGroup = groups.find((g) => g.isActive) ||
+  const userGp = resolveGameProfile(user, selectedGame);
+  const gameSlotRoles = SLOT_ROLES_BY_GAME[selectedGame] || SLOT_ROLES_BY_GAME.VALORANT;
+  const activeGroup: FixedGroup = groups.find((g) => g.isActive && g.game === selectedGame) ||
+    groups.find((g) => g.game === selectedGame) ||
+    groups.find((g) => g.isActive) ||
     groups[0] || {
       id: 0,
-      name: 'Meu Squad Principal',
+      name: `Meu Squad ${GAME_META[selectedGame].shortName}`,
       ownerId: user.id,
       game: selectedGame,
       maxSize: 5,
@@ -432,7 +506,7 @@ export const App: React.FC = () => {
       isActive: true,
       filters: {
         objective: user.objective,
-        eloLabel: 'Platina III – Ascendente I',
+        eloLabel: GAME_META[selectedGame].defaultFilterElo,
         convivencia: 'Tranquilo • Boa Com.',
         schedule: user.schedule,
         minCompat: 75,
@@ -440,7 +514,7 @@ export const App: React.FC = () => {
       members: [
         {
           slotIndex: 1,
-          roleLabel: (user.roleName || 'FLEX').toUpperCase(),
+          roleLabel: (userGp.roleName || gameSlotRoles[0] || 'FLEX').toUpperCase(),
           status: 'accepted',
           isOwner: true,
           compatibility: 100,
@@ -505,6 +579,7 @@ export const App: React.FC = () => {
 
       {(route === 'lobby' || route === 'login' || route === 'register') && (
         <LobbyPage
+          selectedGame={selectedGame}
           activeGroup={activeGroup}
           allGroups={groups}
           availablePlayers={players}
@@ -552,6 +627,7 @@ export const App: React.FC = () => {
       {route === 'perfil' && (
         <ProfilePage
           user={user}
+          selectedGame={selectedGame}
           matches={matches}
           groups={groups}
           notifications={notifications}
@@ -578,6 +654,7 @@ export const App: React.FC = () => {
       {inspectedPlayer && (
         <PlayerProfileModal
           player={inspectedPlayer}
+          selectedGame={selectedGame}
           currentUserId={user.id}
           matches={matches}
           alreadyInGroup={activeMemberIds.has(inspectedPlayer.id)}
@@ -594,6 +671,7 @@ export const App: React.FC = () => {
       {editProfileOpen && (
         <EditProfileModal
           user={user}
+          selectedGame={selectedGame}
           onClose={() => setEditProfileOpen(false)}
           onSave={async (payload) => {
             const res = await api.updateProfile(payload);

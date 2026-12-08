@@ -3,10 +3,19 @@ import { Star, CheckCircle2, RefreshCw, Pencil } from 'lucide-react';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
 import { api } from '../services/api';
-import { AGENT_OPTIONS, RANKS_BY_GAME } from '../constants/gameOptions';
+import {
+  GAME_META,
+  getHighlightOptionsForGame,
+  getVisualAssetForGame,
+  RANKS_BY_GAME,
+  resolveGameProfile,
+  ROLES_BY_GAME,
+} from '../constants/gameOptions';
 import type {
   AvailabilityNotification,
   FixedGroup,
+  GameCode,
+  GameProfileData,
   MatchRecord,
   PartnerReviewItem,
   UserProfile,
@@ -14,13 +23,18 @@ import type {
 
 interface ProfilePageProps {
   user: UserProfile;
+  selectedGame: GameCode;
   matches: MatchRecord[];
   groups: FixedGroup[];
   notifications: AvailabilityNotification[];
   onEditProfile: () => void;
   onOpenVerifyRiot: () => void;
-  onSaveManualStats: (payload: Partial<UserProfile>) => Promise<void>;
-  onSyncTracker: () => Promise<{ synced: boolean; message: string; source: string }>;
+  onSaveManualStats: (
+    payload: Partial<UserProfile> & {
+      gameProfile?: Partial<GameProfileData> & { game: GameCode; manualStats?: boolean };
+    }
+  ) => Promise<void>;
+  onSyncTracker: (game: GameCode) => Promise<{ synced: boolean; message: string; source: string }>;
   onSelectMatch: (match: MatchRecord) => void;
   onOpenLobby: (groupId: number) => void;
   onInviteToGroup: (groupId: number) => void;
@@ -29,6 +43,7 @@ interface ProfilePageProps {
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
   user,
+  selectedGame,
   matches,
   groups,
   notifications,
@@ -41,6 +56,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onInviteToGroup,
   onCreateGroup,
 }) => {
+  const gp = resolveGameProfile(user, selectedGame);
+  const meta = GAME_META[selectedGame];
+  const highlightOptions = getHighlightOptionsForGame(selectedGame);
+  const roleOptions = ROLES_BY_GAME[selectedGame] || ROLES_BY_GAME.VALORANT;
+
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [syncError, setSyncError] = useState('');
@@ -48,25 +68,41 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [editingStats, setEditingStats] = useState(false);
   const [savingStats, setSavingStats] = useState(false);
   const [reviews, setReviews] = useState<PartnerReviewItem[]>([]);
-  const [draftRank, setDraftRank] = useState(user.rankTier);
-  const [draftAgent, setDraftAgent] = useState(user.avatarAgent || 'omen');
-  const [draftKd, setDraftKd] = useState(String(user.kdRatio || 0));
-  const [draftWr, setDraftWr] = useState(String(user.winRate || 0));
-  const [draftWins, setDraftWins] = useState(String(user.wins || 0));
-  const [draftLosses, setDraftLosses] = useState(String(user.losses || 0));
-  const [draftAdr, setDraftAdr] = useState(String(user.adr || 0));
-  const [draftHs, setDraftHs] = useState(String(user.hsPct || 0));
+  const [draftRank, setDraftRank] = useState(gp.rankTier);
+  const [draftRole, setDraftRole] = useState(gp.roleName || 'Flex');
+  const [draftItem, setDraftItem] = useState(gp.avatarItem || highlightOptions[0].slug);
+  const [draftIdentity, setDraftIdentity] = useState(
+    selectedGame === 'CS2' ? user.steamId || '' : user.riotId || ''
+  );
+  const [draftKd, setDraftKd] = useState(String((selectedGame === 'LOL' ? gp.kda ?? gp.kdRatio : gp.kdRatio) || 0));
+  const [draftWr, setDraftWr] = useState(String(gp.winRate || 0));
+  const [draftWins, setDraftWins] = useState(String(gp.wins || 0));
+  const [draftLosses, setDraftLosses] = useState(String(gp.losses || 0));
+  const [draftAdr, setDraftAdr] = useState(String(gp.adr || 0));
+  const [draftHs, setDraftHs] = useState(String(gp.hsPct || 0));
+  const [draftRating, setDraftRating] = useState(String(gp.rating || 0));
+  const [draftCsMin, setDraftCsMin] = useState(String(gp.csPerMin || 0));
+  const [draftKp, setDraftKp] = useState(String(gp.kpPct || 0));
+  const [draftVision, setDraftVision] = useState(String(gp.visionPerMin || 0));
 
   useEffect(() => {
-    setDraftRank(user.rankTier);
-    setDraftAgent(user.avatarAgent || 'omen');
-    setDraftKd(String(user.kdRatio || 0));
-    setDraftWr(String(user.winRate || 0));
-    setDraftWins(String(user.wins || 0));
-    setDraftLosses(String(user.losses || 0));
-    setDraftAdr(String(user.adr || 0));
-    setDraftHs(String(user.hsPct || 0));
-  }, [user]);
+    const nextGp = resolveGameProfile(user, selectedGame);
+    const nextOpts = getHighlightOptionsForGame(selectedGame);
+    setDraftRank(nextGp.rankTier);
+    setDraftRole(nextGp.roleName || 'Flex');
+    setDraftItem(nextGp.avatarItem || nextOpts[0].slug);
+    setDraftIdentity(selectedGame === 'CS2' ? user.steamId || '' : user.riotId || '');
+    setDraftKd(String((selectedGame === 'LOL' ? nextGp.kda ?? nextGp.kdRatio : nextGp.kdRatio) || 0));
+    setDraftWr(String(nextGp.winRate || 0));
+    setDraftWins(String(nextGp.wins || 0));
+    setDraftLosses(String(nextGp.losses || 0));
+    setDraftAdr(String(nextGp.adr || 0));
+    setDraftHs(String(nextGp.hsPct || 0));
+    setDraftRating(String(nextGp.rating || 0));
+    setDraftCsMin(String(nextGp.csPerMin || 0));
+    setDraftKp(String(nextGp.kpPct || 0));
+    setDraftVision(String(nextGp.visionPerMin || 0));
+  }, [user, selectedGame]);
 
   useEffect(() => {
     api
@@ -81,18 +117,78 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setSyncError('');
     setSyncMessage('');
     try {
-      await onSaveManualStats({
+      const selectedItemObj = highlightOptions.find((h) => h.slug === draftItem);
+      const kdOrKda = Number(draftKd) || 0;
+      const wrVal = Number(draftWr) || 0;
+      const winsVal = Number(draftWins) || 0;
+      const lossesVal = Number(draftLosses) || 0;
+      const adrVal = Number(draftAdr) || 0;
+      const hsVal = Number(draftHs) || 0;
+      const ratingVal = Number(draftRating) || 0;
+      const csMinVal = Number(draftCsMin) || 0;
+      const kpVal = Number(draftKp) || 0;
+      const visionVal = Number(draftVision) || 0;
+
+      const gameProfilePayload: Partial<GameProfileData> & { game: GameCode; manualStats?: boolean } = {
+        game: selectedGame,
         rankTier: draftRank,
-        avatarAgent: draftAgent,
-        kdRatio: Number(draftKd) || 0,
-        winRate: Number(draftWr) || 0,
-        wins: Number(draftWins) || 0,
-        losses: Number(draftLosses) || 0,
-        adr: Number(draftAdr) || 0,
-        hsPct: Number(draftHs) || 0,
-      });
+        roleName: draftRole,
+        avatarItem: draftItem,
+        kdRatio: kdOrKda,
+        winRate: wrVal,
+        wins: winsVal,
+        losses: lossesVal,
+        adr: adrVal,
+        hsPct: hsVal,
+        rating: ratingVal,
+        kda: kdOrKda,
+        csPerMin: csMinVal,
+        kpPct: kpVal,
+        visionPerMin: visionVal,
+        topIcons: [draftItem],
+        topItems: selectedItemObj
+          ? [
+              {
+                slug: selectedItemObj.slug,
+                name: selectedItemObj.label,
+                matches: Math.max(1, winsVal + lossesVal),
+                winRate: wrVal,
+                kd: kdOrKda,
+                rating: ratingVal,
+                kda: kdOrKda,
+              },
+            ]
+          : undefined,
+        manualStats: true,
+      };
+
+      const rootUpdates: Partial<UserProfile> & {
+        gameProfile?: Partial<GameProfileData> & { game: GameCode; manualStats?: boolean };
+      } = {
+        gameProfile: gameProfilePayload,
+      };
+
+      if (selectedGame === 'CS2') {
+        rootUpdates.steamId = draftIdentity.trim();
+      } else {
+        rootUpdates.riotId = draftIdentity.trim();
+      }
+
+      if (user.game === selectedGame) {
+        rootUpdates.rankTier = draftRank;
+        rootUpdates.roleName = draftRole;
+        rootUpdates.avatarAgent = draftItem;
+        rootUpdates.kdRatio = kdOrKda;
+        rootUpdates.winRate = wrVal;
+        rootUpdates.wins = winsVal;
+        rootUpdates.losses = lossesVal;
+        rootUpdates.adr = adrVal;
+        rootUpdates.hsPct = hsVal;
+      }
+
+      await onSaveManualStats(rootUpdates);
       setEditingStats(false);
-      setSyncMessage('Dados salvos! Exibidos como Não verificado até sincronizar com conta Riot verificada.');
+      setSyncMessage('Dados salvos! Exibidos como Não verificado até sincronizar sua conta.');
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Erro ao salvar estatísticas.');
     } finally {
@@ -105,7 +201,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setSyncMessage('');
     setSyncError('');
     try {
-      const outcome = await onSyncTracker();
+      const outcome = await onSyncTracker(selectedGame);
       if (outcome.synced) {
         setSyncMessage(outcome.message || 'Estatísticas sincronizadas com sucesso.');
       } else {
@@ -157,7 +253,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <img
                 src={
                   user.discordAvatarUrl ||
-                  `/assets/agents/icon-${user.avatarAgent || 'omen'}.png`
+                  getVisualAssetForGame(selectedGame, gp.avatarItem || user.avatarAgent, gp.roleName, 'icon')
                 }
                 alt={user.displayName}
                 className="w-full h-full object-cover"
@@ -168,7 +264,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 {user.displayName}
               </div>
               <div className="text-[12px] text-[#B8C7D6] mt-0.5">
-                <RankBadge rankTier={user.rankTier} size="xs" />
+                <RankBadge rankTier={gp.rankTier} game={selectedGame} size="xs" />
               </div>
               <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                 <span className="px-2 py-0.5 rounded-[3px] bg-[#E5B55C]/15 border border-[#E5B55C]/50 font-display font-bold text-[10px] tracking-[0.04em] uppercase text-[#F0C878]">
@@ -219,6 +315,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
             <dl className="space-y-1.5 text-[12px]">
               <div className="grid grid-cols-[88px_1fr] gap-2">
+                <dt className="text-[#8196AA]">{selectedGame === 'LOL' ? 'Rota:' : 'Função:'}</dt>
+                <dd className="text-[#E6EEF6]">{gp.roleName || user.roleName}</dd>
+              </div>
+              <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Jogos:</dt>
                 <dd className="text-[#E6EEF6]">
                   {(user.games && user.games.length > 0 ? user.games : [user.game]).join(', ')}
@@ -256,28 +356,52 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               CONTATOS VINCULADOS
             </div>
             <dl className="space-y-2 text-[12px]">
-              <div className="grid grid-cols-[88px_1fr] gap-2 items-center">
-                <dt className="text-[#8196AA]">Riot ID:</dt>
-                <dd className="text-white flex items-center justify-between gap-2 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <span className="truncate">{user.riotId || 'Não informado'}</span>
-                    {user.riotVerified && <CheckCircle2 className="w-3.5 h-3.5 text-[#2DD4A0] shrink-0" />}
-                  </span>
-                  {user.riotVerified ? (
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[#2DD4A0] font-semibold shrink-0">
-                      Verificado
-                    </span>
-                  ) : (
+              {selectedGame === 'CS2' ? (
+                <div className="grid grid-cols-[88px_1fr] gap-2 items-center">
+                  <dt className="text-[#8196AA]">Steam ID:</dt>
+                  <dd className="text-white flex items-center justify-between gap-2 min-w-0">
+                    <span className="truncate">{user.steamId || 'Não informado'}</span>
                     <button
                       type="button"
-                      onClick={onOpenVerifyRiot}
-                      className="text-[10px] px-2 py-0.5 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-semibold shrink-0 cursor-pointer"
+                      onClick={() => setEditingStats(true)}
+                      className="text-[10px] px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
                     >
-                      Verificar
+                      {user.steamId ? 'Editar' : 'Informar'}
                     </button>
-                  )}
-                </dd>
-              </div>
+                  </dd>
+                </div>
+              ) : (
+                <div className="grid grid-cols-[88px_1fr] gap-2 items-center">
+                  <dt className="text-[#8196AA]">Riot ID:</dt>
+                  <dd className="text-white flex items-center justify-between gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <span className="truncate">{user.riotId || 'Não informado'}</span>
+                      {user.riotVerified && <CheckCircle2 className="w-3.5 h-3.5 text-[#2DD4A0] shrink-0" />}
+                    </span>
+                    {user.riotVerified ? (
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[#2DD4A0] font-semibold shrink-0">
+                        Verificado
+                      </span>
+                    ) : selectedGame === 'VALORANT' ? (
+                      <button
+                        type="button"
+                        onClick={onOpenVerifyRiot}
+                        className="text-[10px] px-2 py-0.5 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-semibold shrink-0 cursor-pointer"
+                      >
+                        Verificar
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setEditingStats(true)}
+                        className="text-[10px] px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
+                      >
+                        {user.riotId ? 'Editar' : 'Informar'}
+                      </button>
+                    )}
+                  </dd>
+                </div>
+              )}
               <div className="grid grid-cols-[88px_1fr] gap-2 items-center">
                 <dt className="text-[#8196AA]">Discord:</dt>
                 <dd className="text-white flex items-center justify-between gap-2">
@@ -296,7 +420,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Atualizado:</dt>
                 <dd className="text-[#9EB2C5]">
-                  {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
+                  {new Date(gp.trackerSyncedAt || user.trackerSyncedAt).toLocaleString('pt-BR')}
                 </dd>
               </div>
             </dl>
@@ -316,9 +440,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight">
-                  ESTATÍSTICAS ({user.game})
+                  ESTATÍSTICAS ({meta.shortName})
                 </h2>
-                {user.statsVerified ? (
+                {gp.statsVerified ? (
                   <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
                     Verificado ✓
                   </span>
@@ -330,7 +454,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
               <p className="text-[11px] text-[#8499AE] mt-0.5">
                 Perfil atualizado em{' '}
-                {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
+                {new Date(gp.trackerSyncedAt || user.trackerSyncedAt).toLocaleString('pt-BR')}
               </p>
             </div>
 
@@ -351,20 +475,31 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             >
               <div className="text-[11px] text-[#FDE68A] bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded px-3 py-2">
                 Dados preenchidos manualmente aparecem para outros jogadores com o selo{' '}
-                <strong>Não verificado</strong> até você verificar sua conta Riot e sincronizar.
+                <strong>Não verificado</strong> até você sincronizar sua conta.
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    {meta.identityLabel}
+                  </label>
+                  <input
+                    value={draftIdentity}
+                    onChange={(e) => setDraftIdentity(e.target.value)}
+                    placeholder={meta.identityPlaceholder}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
                 <div>
                   <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    Ranking / Elo
+                    {selectedGame === 'CS2' ? 'CS Rating / Patente' : 'Ranking / Elo'}
                   </label>
                   <select
                     value={draftRank}
                     onChange={(e) => setDraftRank(e.target.value)}
                     className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
                   >
-                    {(RANKS_BY_GAME[user.game] || RANKS_BY_GAME.VALORANT).map((r) => (
+                    {(RANKS_BY_GAME[selectedGame] || RANKS_BY_GAME.VALORANT).map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -373,14 +508,30 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    Agente Principal
+                    {selectedGame === 'LOL' ? 'Rota' : 'Função'}
                   </label>
                   <select
-                    value={draftAgent}
-                    onChange={(e) => setDraftAgent(e.target.value)}
+                    value={draftRole}
+                    onChange={(e) => setDraftRole(e.target.value)}
                     className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
                   >
-                    {AGENT_OPTIONS.map((ag) => (
+                    {roleOptions.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    {meta.itemLabel} Principal
+                  </label>
+                  <select
+                    value={draftItem}
+                    onChange={(e) => setDraftItem(e.target.value)}
+                    className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  >
+                    {highlightOptions.map((ag) => (
                       <option key={ag.slug} value={ag.slug}>
                         {ag.label}
                       </option>
@@ -389,13 +540,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    K/D Ratio
+                    {selectedGame === 'LOL' ? 'KDA' : 'K/D Ratio'}
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
-                    max="10"
+                    max="30"
                     value={draftKd}
                     onChange={(e) => setDraftKd(e.target.value)}
                     className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
@@ -417,58 +568,110 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    Vitórias (V)
+                    Vitórias / Derrotas
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="99999"
-                    value={draftWins}
-                    onChange={(e) => setDraftWins(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
-                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max="99999"
+                      value={draftWins}
+                      onChange={(e) => setDraftWins(e.target.value)}
+                      placeholder="V"
+                      className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="99999"
+                      value={draftLosses}
+                      onChange={(e) => setDraftLosses(e.target.value)}
+                      placeholder="D"
+                      className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    Derrotas (D)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="99999"
-                    value={draftLosses}
-                    onChange={(e) => setDraftLosses(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    ADR (Dano médio)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="500"
-                    value={draftAdr}
-                    onChange={(e) => setDraftAdr(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
-                    HS %
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    value={draftHs}
-                    onChange={(e) => setDraftHs(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
-                  />
-                </div>
+                {selectedGame === 'LOL' ? (
+                  <>
+                    <div>
+                      <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">CS / min</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="20"
+                        value={draftCsMin}
+                        onChange={(e) => setDraftCsMin(e.target.value)}
+                        className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">KP % (Abates)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        value={draftKp}
+                        onChange={(e) => setDraftKp(e.target.value)}
+                        className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Visão / min</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="10"
+                        value={draftVision}
+                        onChange={(e) => setDraftVision(e.target.value)}
+                        className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">ADR (Dano médio)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="500"
+                        value={draftAdr}
+                        onChange={(e) => setDraftAdr(e.target.value)}
+                        className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">HS %</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        value={draftHs}
+                        onChange={(e) => setDraftHs(e.target.value)}
+                        className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                      />
+                    </div>
+                    {selectedGame === 'CS2' && (
+                      <div>
+                        <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Rating</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="10"
+                          value={draftRating}
+                          onChange={(e) => setDraftRating(e.target.value)}
+                          className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-1">
@@ -490,101 +693,179 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </form>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-            <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
-              <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
-                K/D RATIO
+          {selectedGame === 'LOL' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  KDA
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.kda ?? gp.kdRatio ?? 0).toFixed(2)}
+                </div>
+                <span
+                  className={`inline-block mt-1 px-2 py-0.5 rounded-[3px] border text-[10px] font-semibold ${
+                    gp.statsVerified
+                      ? 'bg-[#2DD4A0]/15 border-[#2DD4A0]/40 text-[#2DD4A0]'
+                      : (gp.kda || gp.kdRatio || gp.winRate || gp.csPerMin)
+                        ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FCD34D]'
+                        : 'bg-[#182635] border-[#2B3E52] text-[#9EB2C5]'
+                  }`}
+                >
+                  {gp.statsVerified
+                    ? 'Verificado'
+                    : (gp.kda || gp.kdRatio || gp.winRate || gp.csPerMin)
+                      ? 'Não verificado (manual)'
+                      : 'Aguardando dados'}
+                </span>
               </div>
-              <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
-                {user.kdRatio.toFixed(2)}
-              </div>
-              <span
-                className={`inline-block mt-1 px-2 py-0.5 rounded-[3px] border text-[10px] font-semibold ${
-                  user.statsVerified
-                    ? 'bg-[#2DD4A0]/15 border-[#2DD4A0]/40 text-[#2DD4A0]'
-                    : user.kdRatio > 0 || user.winRate > 0 || user.adr > 0 || user.hsPct > 0
-                      ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FCD34D]'
-                      : 'bg-[#182635] border-[#2B3E52] text-[#9EB2C5]'
-                }`}
-              >
-                {user.statsVerified
-                  ? 'Verificado'
-                  : user.kdRatio > 0 || user.winRate > 0 || user.adr > 0 || user.hsPct > 0
-                    ? 'Não verificado (manual)'
-                    : 'Aguardando dados'}
-              </span>
-            </div>
 
-            <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
-              <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
-                WIN RATE
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  WIN RATE
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.winRate ?? 0).toFixed(1)}%
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">
+                  {gp.wins ?? 0}V / {gp.losses ?? 0}D
+                </div>
               </div>
-              <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
-                {user.winRate.toFixed(1)}%
-              </div>
-              <div className="mt-1 text-[11px] text-[#8DA2B6]">
-                {user.wins}V / {user.losses}D
-              </div>
-            </div>
 
-            <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
-              <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
-                ADR
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  CS / MIN
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.csPerMin ?? 0).toFixed(1)}
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">Farm por minuto</div>
               </div>
-              <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
-                {user.adr.toFixed(1)}
-              </div>
-              <div className="mt-1 text-[11px] text-[#8DA2B6]">Dano médio</div>
-            </div>
 
-            <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
-              <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
-                HS %
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  {gp.roleName.toLowerCase().includes('sup') && (gp.visionPerMin ?? 0) > 0 ? 'VISÃO / MIN' : 'KP %'}
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {gp.roleName.toLowerCase().includes('sup') && (gp.visionPerMin ?? 0) > 0
+                    ? (gp.visionPerMin ?? 0).toFixed(2)
+                    : `${(gp.kpPct ?? 0).toFixed(1)}%`}
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">
+                  {gp.roleName.toLowerCase().includes('sup') && (gp.visionPerMin ?? 0) > 0
+                    ? `KP ${(gp.kpPct ?? 0).toFixed(0)}%`
+                    : 'Participação em abates'}
+                </div>
               </div>
-              <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
-                {user.hsPct.toFixed(1)}%
-              </div>
-              <div className="mt-1 text-[11px] text-[#8DA2B6]">Headshots</div>
             </div>
-          </div>
+          ) : (
+            <div className={`grid grid-cols-2 ${selectedGame === 'CS2' ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-2.5 mb-4`}>
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  K/D RATIO
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.kdRatio ?? 0).toFixed(2)}
+                </div>
+                <span
+                  className={`inline-block mt-1 px-2 py-0.5 rounded-[3px] border text-[10px] font-semibold ${
+                    gp.statsVerified
+                      ? 'bg-[#2DD4A0]/15 border-[#2DD4A0]/40 text-[#2DD4A0]'
+                      : (gp.kdRatio || gp.winRate || gp.adr || gp.hsPct)
+                        ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FCD34D]'
+                        : 'bg-[#182635] border-[#2B3E52] text-[#9EB2C5]'
+                  }`}
+                >
+                  {gp.statsVerified
+                    ? 'Verificado'
+                    : (gp.kdRatio || gp.winRate || gp.adr || gp.hsPct)
+                      ? 'Não verificado (manual)'
+                      : 'Aguardando dados'}
+                </span>
+              </div>
+
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  WIN RATE
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.winRate ?? 0).toFixed(1)}%
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">
+                  {gp.wins ?? 0}V / {gp.losses ?? 0}D
+                </div>
+              </div>
+
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  ADR
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.adr ?? 0).toFixed(1)}
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">Dano médio</div>
+              </div>
+
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                  HS %
+                </div>
+                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  {(gp.hsPct ?? 0).toFixed(1)}%
+                </div>
+                <div className="mt-1 text-[11px] text-[#8DA2B6]">Headshots</div>
+              </div>
+
+              {selectedGame === 'CS2' && (
+                <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+                  <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
+                    RATING
+                  </div>
+                  <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                    {(gp.rating ?? 0).toFixed(2)}
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#8DA2B6]">Desempenho</div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="mb-4">
             <h3 className="font-display font-bold text-[13px] tracking-[0.04em] uppercase text-[#DCE5EE] mb-2">
-              AGENTES MAIS JOGADOS
+              {meta.highlightsTitle}
             </h3>
-            {user.topAgents.length === 0 ? (
+            {(!gp.topItems || gp.topItems.length === 0) ? (
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
-                Nenhum agente sincronizado ainda. Vincule seu Riot ID e clique em{' '}
+                Nenhum destaque atualizado ainda para {meta.shortName}. Preencha em <strong>Preencher / Editar Stats</strong> ou informe seu {meta.identityLabel} e clique em{' '}
                 <strong>ATUALIZAR ESTATÍSTICAS</strong> abaixo.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {user.topAgents.slice(0, 3).map((agent) => (
+                {gp.topItems.slice(0, 3).map((item) => (
                   <div
-                    key={agent.slug}
+                    key={item.slug}
                     className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3"
                   >
                     <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#1E2F41]">
                       <img
-                        src={`/assets/agents/icon-${agent.slug}.png`}
-                        alt={agent.name}
+                        src={getVisualAssetForGame(selectedGame, item.slug, gp.roleName, 'icon')}
+                        alt={item.name}
                         className="w-9 h-9 rounded-[4px] object-cover border border-[#344B61] bg-[#0B121A]"
                       />
                       <div className="leading-tight">
                         <div className="text-[13px] font-semibold text-white capitalize">
-                          {agent.name}
+                          {item.name}
                         </div>
-                        <div className="text-[11px] text-[#8EA3B7]">{agent.matches} partidas</div>
+                        <div className="text-[11px] text-[#8EA3B7]">{item.matches} partidas</div>
                       </div>
                     </div>
                     <div className="pt-2 space-y-1 text-[11px]">
                       <div className="flex justify-between">
                         <span className="text-[#8A9FB4]">Win Rate</span>
-                        <span className="font-semibold text-white">{agent.winRate}%</span>
+                        <span className="font-semibold text-white">{item.winRate}%</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#8A9FB4]">K/D</span>
-                        <span className="font-semibold text-white">{Number(agent.kd).toFixed(2)}</span>
+                        <span className="text-[#8A9FB4]">{selectedGame === 'LOL' ? 'KDA' : 'K/D'}</span>
+                        <span className="font-semibold text-white">{Number(item.kda ?? item.kd ?? 0).toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -595,16 +876,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
           <div>
             <h3 className="font-display font-bold text-[13px] tracking-[0.04em] uppercase text-[#DCE5EE] mb-2">
-              HISTÓRICO DE PARTIDAS RECENTES
+              HISTÓRICO DE PARTIDAS RECENTES ({meta.shortName})
             </h3>
-            {matches.length === 0 ? (
+            {matches.filter((m) => (m.game || 'VALORANT') === selectedGame).length === 0 ? (
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
-                Nenhuma partida registrada ainda. Atualize suas estatísticas ou registre uma partida pelo menu de configurações.
+                Nenhuma partida de {meta.shortName} registrada ainda. Atualize suas estatísticas ou registre uma partida pelo menu de configurações.
               </div>
             ) : (
               <div className="space-y-2">
-                {matches.slice(0, 5).map((m) => {
+                {matches
+                  .filter((m) => (m.game || 'VALORANT') === selectedGame)
+                  .slice(0, 5)
+                  .map((m) => {
                   const isWin = m.result === 'VITÓRIA';
+                  const mGame = m.game || selectedGame;
+                  const unit = GAME_META[mGame].pointsUnit;
                   return (
                     <button
                       key={m.id}
@@ -619,7 +905,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     >
                       <div className="flex items-center gap-3">
                         <img
-                          src={`/assets/agents/icon-${m.agent.toLowerCase()}.png`}
+                          src={getVisualAssetForGame(mGame, m.agent, gp.roleName, 'icon')}
                           alt={m.agent}
                           className="w-7 h-7 rounded-[3px] object-cover border border-white/15 bg-[#0B121A]"
                         />
@@ -643,7 +929,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                           m.rrDelta >= 0 ? 'text-[#2DD4A0]' : 'text-[#FF6875]'
                         }`}
                       >
-                        {m.rrDelta >= 0 ? `+${m.rrDelta} RR` : `${m.rrDelta} RR`}
+                        {m.rrDelta >= 0 ? `+${m.rrDelta} ${unit}` : `${m.rrDelta} ${unit}`}
                       </span>
                     </button>
                   );
@@ -706,6 +992,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <SavedGroupsCard
             groups={groups}
             notifications={notifications}
+            selectedGame={selectedGame}
             subtitle="Gerencie seus grupos e duos sem sair do perfil"
             onOpenLobby={onOpenLobby}
             onInviteToGroup={onInviteToGroup}

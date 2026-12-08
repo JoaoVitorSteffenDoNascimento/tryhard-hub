@@ -1,10 +1,12 @@
 import React from 'react';
 import { Plus, X } from 'lucide-react';
 import { RankBadge } from './RankBadge';
-import type { GroupMember } from '../types';
+import { getVisualAssetForGame, resolveGameProfile } from '../constants/gameOptions';
+import type { GameCode, GroupMember } from '../types';
 
 interface LobbyBannerCardProps {
   slotNumber: number;
+  game?: GameCode;
   roleLabel: string;
   member?: GroupMember;
   elevated?: boolean;
@@ -15,6 +17,7 @@ interface LobbyBannerCardProps {
 
 export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
   slotNumber,
+  game = 'VALORANT',
   roleLabel,
   member,
   elevated = false,
@@ -23,12 +26,17 @@ export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
   onEmptyClick,
 }) => {
   const isOccupied = Boolean(member);
+  const gp = member ? resolveGameProfile(member.user, game) : null;
+  const displayRole = isOccupied ? (gp?.roleName || member!.roleLabel || roleLabel).toUpperCase() : roleLabel;
+  const artSrc = member
+    ? getVisualAssetForGame(game, gp?.avatarItem || member.user.avatarAgent, displayRole, 'full')
+    : '';
 
   return (
     <div className={`flex flex-col items-center ${elevated ? 'lg:-mt-2.5' : ''}`}>
       {/* Cabeçalho do slot */}
       <div className="font-display font-semibold text-[11px] tracking-[0.07em] uppercase text-[#9EB1C3] mb-2 text-center">
-        SLOT {slotNumber} &nbsp;•&nbsp; {isOccupied ? member!.roleLabel : 'LIVRE'}
+        SLOT {slotNumber} &nbsp;•&nbsp; {displayRole}
       </div>
 
       {/* Container Pentágono */}
@@ -59,11 +67,15 @@ export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
                 }}
               />
 
-              {/* Retrato Full do Agente */}
+              {/* Retrato Full do Agente / Mapa / Campeão */}
               <img
-                src={`/assets/agents/full-${member.user.avatarAgent || 'omen'}.png`}
-                alt={member.user.avatarAgent}
-                className="absolute top-2 left-1/2 -translate-x-1/2 w-[145%] max-w-none h-[64%] object-cover object-top opacity-95 pointer-events-none"
+                src={artSrc}
+                alt={gp?.avatarItem || member.user.displayName}
+                className={
+                  game === 'VALORANT'
+                    ? 'absolute top-2 left-1/2 -translate-x-1/2 w-[145%] max-w-none h-[64%] object-cover object-top opacity-95 pointer-events-none'
+                    : 'absolute top-4 left-1/2 -translate-x-1/2 w-[82%] max-w-[148px] h-[54%] object-contain opacity-95 pointer-events-none'
+                }
               />
 
               {/* Gradiente inferior para contraste do texto */}
@@ -118,11 +130,11 @@ export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
               </div>
 
               <div className="mt-0.5 text-[11px] text-[#C8D5E3]">
-                <RankBadge rankTier={member.user.rankTier} size="xs" />
+                <RankBadge rankTier={gp?.rankTier || member.user.rankTier} game={game} size="xs" />
               </div>
 
               <div className="mt-1">
-                {member.user.statsVerified ? (
+                {(gp?.statsVerified ?? member.user.statsVerified) ? (
                   <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0]">
                     Verificado ✓
                   </span>
@@ -144,27 +156,71 @@ export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
                 </div>
               )}
 
-              {/* Linha de estatísticas K/D | WR | ADR */}
-              <div className="w-full mt-2.5 pt-2 border-t border-[#263B50] grid grid-cols-3 gap-1 text-center">
-                <div>
-                  <div className="text-[9px] text-[#8398AD] uppercase">K/D</div>
-                  <div className="text-[12px] font-bold text-white tabular-nums">
-                    {member.user.kdRatio.toFixed(2)}
+              {/* Linha de estatísticas por jogo */}
+              {game === 'LOL' ? (
+                <div className="w-full mt-2.5 pt-2 border-t border-[#263B50] grid grid-cols-3 gap-1 text-center">
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">KDA</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {(gp?.kda ?? gp?.kdRatio ?? member.user.kdRatio ?? 0).toFixed(2)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">WR</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {Math.round(gp?.winRate ?? member.user.winRate ?? 0)}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">CS/M</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {(gp?.csPerMin ?? 0).toFixed(1)}
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div className="text-[9px] text-[#8398AD] uppercase">WR</div>
-                  <div className="text-[12px] font-bold text-white tabular-nums">
-                    {Math.round(member.user.winRate)}%
+              ) : game === 'CS2' ? (
+                <div className="w-full mt-2.5 pt-2 border-t border-[#263B50] grid grid-cols-3 gap-1 text-center">
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">K/D</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {(gp?.kdRatio ?? member.user.kdRatio ?? 0).toFixed(2)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">ADR</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {Math.round(gp?.adr ?? member.user.adr ?? 0)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">RTG</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {(gp?.rating ?? 0).toFixed(2)}
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div className="text-[9px] text-[#8398AD] uppercase">ADR</div>
-                  <div className="text-[12px] font-bold text-white tabular-nums">
-                    {Math.round(member.user.adr)}
+              ) : (
+                <div className="w-full mt-2.5 pt-2 border-t border-[#263B50] grid grid-cols-3 gap-1 text-center">
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">K/D</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {(gp?.kdRatio ?? member.user.kdRatio ?? 0).toFixed(2)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">WR</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {Math.round(gp?.winRate ?? member.user.winRate ?? 0)}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] text-[#8398AD] uppercase">ADR</div>
+                    <div className="text-[12px] font-bold text-white tabular-nums">
+                      {Math.round(gp?.adr ?? member.user.adr ?? 0)}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               <div className="mt-1.5 text-[10px] text-[#A2B4C6] truncate max-w-full">
                 {member.user.shortNote || 'Tranquilo • Mic'}

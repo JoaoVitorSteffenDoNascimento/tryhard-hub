@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#0B131C"/>
+  <circle cx="60" cy="54" r="44" fill="#FF4655" fill-opacity="0.09" stroke="#FF4655" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M60 22 L92 60 L60 98 L28 60 Z M60 38 V82 M38 60 H82" fill="none" stroke="#FF4655" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="96" width="84" height="16" rx="2" fill="#101C28" stroke="#FF4655" stroke-opacity="0.45"/>
+  <text x="60" y="108" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="9" letter-spacing="1.2">ENTRY</text>
+</svg>

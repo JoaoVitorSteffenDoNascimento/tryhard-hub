@@ -81,12 +81,28 @@ public class TrackerIntegrationService {
 
     @Transactional
     public SyncOutcome syncUserStats(User user) {
+        return syncUserStats(user, user.getGame());
+    }
+
+    @Transactional
+    public SyncOutcome syncUserStats(User user, String targetGame) {
+        String game = targetGame != null && !targetGame.isBlank()
+                ? targetGame.trim().toUpperCase()
+                : (user.getGame() != null ? user.getGame().trim().toUpperCase() : "VALORANT");
+
+        if ("CS2".equals(game)) {
+            return syncCs2Stats(user);
+        }
+        if ("LOL".equals(game)) {
+            return syncLolStats(user);
+        }
+
         String riotId = user.getRiotId();
         if (riotId == null || !riotId.contains("#")) {
             return new SyncOutcome(
                 false,
                 user.getTrackerSource(),
-                "Informe um Riot ID válido no formato Nome#TAG para sincronizar.",
+                "Informe um Riot ID válido no formato Nome#TAG para atualizar.",
                 user
             );
         }
@@ -123,7 +139,7 @@ public class TrackerIntegrationService {
             }
         }
 
-        // 3. Fallback transparente conforme o documento (mantém classificação declarada pelo jogador)
+        // 3. Fallback transparente (mantém classificação declarada pelo jogador)
         user.setTrackerSource("Declarado pelo usuário");
         user.setTrackerSyncedAt(Instant.now());
         user = userRepo.save(user);
@@ -133,6 +149,161 @@ public class TrackerIntegrationService {
             "Atualização automática indisponível no momento. Mantendo os dados informados no perfil.",
             user
         );
+    }
+
+    private SyncOutcome syncCs2Stats(User user) {
+        String rawSteam = user.getSteamId();
+        if (rawSteam == null || rawSteam.isBlank()) {
+            return new SyncOutcome(
+                false,
+                "Declarado pelo usuário",
+                "Informe seu Steam ID ou link do perfil Steam para buscar seus dados no CS2.",
+                user
+            );
+        }
+        String steamSlug = extractSteamIdentifier(rawSteam);
+        if (isParseBotConfigured()) {
+            try {
+                String trackerUrl = "https://tracker.gg/cs2/profile/steam/"
+                        + URLEncoder.encode(steamSlug, StandardCharsets.UTF_8) + "/overview";
+                Map<String, Object> body = callParseBot(Map.of(
+                    "game", "CS2",
+                    "steamId", steamSlug,
+                    "url", trackerUrl
+                ));
+                Map<String, Object> data = body.get("data") instanceof Map<?, ?> m ? castMap(m) : body;
+                Map<String, Map<String, Object>> profiles = userMapper.readGameProfiles(user);
+                Map<String, Object> gp = new LinkedHashMap<>(profiles.getOrDefault("CS2", new LinkedHashMap<>()));
+
+                String csRank = str(data.get("csRating"));
+                if (csRank.isBlank()) csRank = str(data.get("rank"));
+                if (!csRank.isBlank()) {
+                    gp.put("rankTier", csRank);
+                    gp.put("rankScore", compatibilityService.rankTierToScore(csRank));
+                    gp.put("csRating", csRank);
+                }
+                if (data.get("kd") instanceof Number n) gp.put("kdRatio", round2(n.doubleValue()));
+                if (data.get("winRate") instanceof Number n) gp.put("winRate", round1(n.doubleValue()));
+                if (data.get("adr") instanceof Number n) gp.put("adr", round1(n.doubleValue()));
+                if (data.get("hsPct") instanceof Number n) gp.put("hsPct", round1(n.doubleValue()));
+                if (data.get("rating") instanceof Number n) gp.put("rating", round2(n.doubleValue()));
+                if (data.get("wins") instanceof Number n) gp.put("wins", n.intValue());
+                if (data.get("losses") instanceof Number n) gp.put("losses", n.intValue());
+                Object mapsObj = data.get("topMaps") instanceof List<?> ? data.get("topMaps") : data.get("topAgents");
+                if (mapsObj instanceof List<?> list && !list.isEmpty()) {
+                    gp.put("topItems", list);
+                }
+                gp.put("statsVerified", true);
+                gp.put("trackerSource", "Perfil CS2 sincronizado");
+                gp.put("trackerSyncedAt", Instant.now().toString());
+                profiles.put("CS2", gp);
+                user.setGameProfilesJson(userMapper.toJson(profiles));
+                user = userRepo.save(user);
+                return new SyncOutcome(true, "Perfil CS2 sincronizado", "Estatísticas de CS2 atualizadas com sucesso.", user);
+            } catch (Exception ex) {
+                log.warn("ParseBot CS2 falhou para {}: {}", steamSlug, ex.getMessage());
+            }
+        }
+        return new SyncOutcome(
+            false,
+            "Declarado pelo usuário",
+            "Consulta automática de CS2 indisponível no momento. Você pode preencher seu CS Rating, mapas e stats manualmente.",
+            user
+        );
+    }
+
+    private SyncOutcome syncLolStats(User user) {
+        String riotId = user.getRiotId();
+        if (riotId == null || !riotId.contains("#")) {
+            return new SyncOutcome(
+                false,
+                "Declarado pelo usuário",
+                "Informe seu Riot ID (Nome#TAG) para buscar seus dados no League of Legends.",
+                user
+            );
+        }
+        if (isParseBotConfigured()) {
+            try {
+                String cleanTag = riotId.trim().replace("#", "-");
+                String trackerUrl = "https://tracker.gg/lol/profile/riot/BR/"
+                        + URLEncoder.encode(cleanTag, StandardCharsets.UTF_8) + "/overview";
+                Map<String, Object> body = callParseBot(Map.of(
+                    "game", "LOL",
+                    "riotId", riotId.trim(),
+                    "url", trackerUrl
+                ));
+                Map<String, Object> data = body.get("data") instanceof Map<?, ?> m ? castMap(m) : body;
+                Map<String, Map<String, Object>> profiles = userMapper.readGameProfiles(user);
+                Map<String, Object> gp = new LinkedHashMap<>(profiles.getOrDefault("LOL", new LinkedHashMap<>()));
+
+                String rank = str(data.get("rank"));
+                if (!rank.isBlank()) {
+                    String ptRank = translateRankToPt(rank);
+                    gp.put("rankTier", ptRank);
+                    gp.put("rankScore", compatibilityService.rankTierToScore(ptRank));
+                }
+                if (data.get("kda") instanceof Number n) {
+                    gp.put("kda", round2(n.doubleValue()));
+                    gp.put("kdRatio", round2(n.doubleValue()));
+                } else if (data.get("kd") instanceof Number n) {
+                    gp.put("kda", round2(n.doubleValue()));
+                    gp.put("kdRatio", round2(n.doubleValue()));
+                }
+                if (data.get("winRate") instanceof Number n) gp.put("winRate", round1(n.doubleValue()));
+                if (data.get("csPerMin") instanceof Number n) gp.put("csPerMin", round1(n.doubleValue()));
+                if (data.get("kpPct") instanceof Number n) gp.put("kpPct", round1(n.doubleValue()));
+                if (data.get("visionPerMin") instanceof Number n) gp.put("visionPerMin", round1(n.doubleValue()));
+                if (data.get("wins") instanceof Number n) gp.put("wins", n.intValue());
+                if (data.get("losses") instanceof Number n) gp.put("losses", n.intValue());
+                Object champsObj = data.get("topChampions") instanceof List<?> ? data.get("topChampions") : data.get("topAgents");
+                if (champsObj instanceof List<?> list && !list.isEmpty()) {
+                    gp.put("topItems", list);
+                }
+                gp.put("statsVerified", true);
+                gp.put("trackerSource", "Perfil LoL sincronizado");
+                gp.put("trackerSyncedAt", Instant.now().toString());
+                profiles.put("LOL", gp);
+                user.setGameProfilesJson(userMapper.toJson(profiles));
+                user = userRepo.save(user);
+                return new SyncOutcome(true, "Perfil LoL sincronizado", "Estatísticas de League of Legends atualizadas com sucesso.", user);
+            } catch (Exception ex) {
+                log.warn("ParseBot LoL falhou para {}: {}", riotId, ex.getMessage());
+            }
+        }
+        return new SyncOutcome(
+            false,
+            "Declarado pelo usuário",
+            "Consulta automática de LoL indisponível no momento. Você pode preencher seu elo, rota e campeões manualmente.",
+            user
+        );
+    }
+
+    private Map<String, Object> callParseBot(Map<String, Object> payloadMap) throws Exception {
+        String payload = objectMapper.writeValueAsString(payloadMap);
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(parseBotEndpoint.trim()))
+                .header("X-API-Key", parseBotApiKey.trim())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload))
+                .timeout(Duration.ofSeconds(18))
+                .build();
+        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) {
+            throw new IllegalStateException("HTTP " + res.statusCode());
+        }
+        return objectMapper.readValue(res.body(), new TypeReference<>() {});
+    }
+
+    private String extractSteamIdentifier(String raw) {
+        String s = raw.trim();
+        if (s.contains("steamcommunity.com/profiles/")) {
+            s = s.substring(s.indexOf("/profiles/") + 10);
+        } else if (s.contains("steamcommunity.com/id/")) {
+            s = s.substring(s.indexOf("/id/") + 4);
+        }
+        int slash = s.indexOf('/');
+        if (slash > 0) s = s.substring(0, slash);
+        return s.trim();
     }
 
     private SyncOutcome syncViaParseBot(User user, String riotId, String name, String tag) throws Exception {
@@ -193,6 +364,7 @@ public class TrackerIntegrationService {
 
         user.setTrackerSource("Perfil sincronizado");
         user.setTrackerSyncedAt(Instant.now());
+        mirrorValorantProfile(user);
         user = userRepo.save(user);
 
         return new SyncOutcome(true, "Perfil sincronizado", "Estatísticas atualizadas com sucesso.", user);
@@ -372,6 +544,7 @@ public class TrackerIntegrationService {
 
         user.setTrackerSource("Perfil Valorant");
         user.setTrackerSyncedAt(Instant.now());
+        mirrorValorantProfile(user);
         user = userRepo.save(user);
 
         return new SyncOutcome(
@@ -380,6 +553,28 @@ public class TrackerIntegrationService {
             "Perfil e partidas reais atualizados (" + totalGames + " partidas competitivas recentes).",
             user
         );
+    }
+
+    private void mirrorValorantProfile(User user) {
+        Map<String, Map<String, Object>> profiles = userMapper.readGameProfiles(user);
+        Map<String, Object> gp = new LinkedHashMap<>(profiles.getOrDefault("VALORANT", new LinkedHashMap<>()));
+        gp.put("rankTier", user.getRankTier());
+        gp.put("rankScore", user.getRankScore());
+        gp.put("roleName", user.getRoleName());
+        gp.put("avatarItem", user.getAvatarAgent());
+        gp.put("kdRatio", user.getKdRatio());
+        gp.put("winRate", user.getWinRate());
+        gp.put("wins", user.getWins());
+        gp.put("losses", user.getLosses());
+        gp.put("adr", user.getAdr());
+        gp.put("hsPct", user.getHsPct());
+        gp.put("topItems", userMapper.readList(user.getTopAgentsJson(), new TypeReference<List<Map<String, Object>>>() {}));
+        gp.put("topIcons", userMapper.readList(user.getTopAgentsIconsJson(), new TypeReference<List<String>>() {}));
+        gp.put("statsVerified", Boolean.TRUE.equals(user.getRiotVerified()));
+        gp.put("trackerSource", user.getTrackerSource());
+        gp.put("trackerSyncedAt", user.getTrackerSyncedAt().toString());
+        profiles.put("VALORANT", gp);
+        user.setGameProfilesJson(userMapper.toJson(profiles));
     }
 
     private Map<String, Object> getHenrikJson(String url) throws Exception {

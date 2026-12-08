@@ -1,6 +1,6 @@
 export type GameCode = 'VALORANT' | 'CS2' | 'LOL';
 
-export type AppRoute = 'login' | 'register' | 'lobby' | 'buscar' | 'perfil';
+export type AppRoute = 'login' | 'register' | 'lobby' | 'buscar' | 'perfil' | 'error';
 
 export interface TopAgentStat {
   name: string;
@@ -8,6 +8,32 @@ export interface TopAgentStat {
   matches: number;
   winRate: number;
   kd: number;
+  rating?: number;
+  kda?: number;
+}
+
+export interface GameProfileData {
+  rankTier: string;
+  rankScore?: number;
+  roleName: string;
+  avatarItem?: string;
+  kdRatio?: number;
+  winRate?: number;
+  wins?: number;
+  losses?: number;
+  adr?: number;
+  hsPct?: number;
+  rating?: number;
+  csRating?: string;
+  kda?: number;
+  csPerMin?: number;
+  kpPct?: number;
+  visionPerMin?: number;
+  topItems?: TopAgentStat[];
+  topIcons?: string[];
+  statsVerified?: boolean;
+  trackerSource?: string;
+  trackerSyncedAt?: string;
 }
 
 export interface KnnBreakdown {
@@ -24,6 +50,7 @@ export interface UserProfile {
   displayName: string;
   email?: string;
   riotId: string | null;
+  steamId?: string | null;
   riotVerified?: boolean;
   riotVerificationMethod?: string | null;
   riotVerifiedAt?: string | null;
@@ -32,6 +59,7 @@ export interface UserProfile {
   discordAvatarUrl?: string | null;
   game: GameCode;
   games?: GameCode[];
+  gameProfiles?: Partial<Record<GameCode, GameProfileData>>;
   rankTier: string;
   rankScore: number;
   roleName: string;

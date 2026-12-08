@@ -185,6 +185,8 @@ public class AuthController {
         u.setEmail(email.trim().toLowerCase());
         u.setPasswordHash(authService.hashPassword(password));
         u.setRiotId(riotId.isBlank() ? null : riotId);
+        String steamId = strOr(body.get("steamId"), "");
+        u.setSteamId(steamId.isBlank() ? null : steamId);
         u.setDiscordHandle(discord.isBlank() ? null : discord);
         u.setGame(game);
         u.setGamesJson(userMapper.toJson(games));
@@ -210,9 +212,10 @@ public class AuthController {
         u.setTrackerSource("Declarado pelo usuário");
         u = userRepo.save(u);
 
-        // Sincroniza dados reais do Valorant/Tracker.gg automaticamente se Riot ID informado
-        if (u.getRiotId() != null && u.getRiotId().contains("#")) {
-            TrackerIntegrationService.SyncOutcome outcome = trackerService.syncUserStats(u);
+        // Sincroniza dados automaticamente se Riot ID ou Steam ID informado
+        if (("CS2".equalsIgnoreCase(game) && u.getSteamId() != null && !u.getSteamId().isBlank())
+                || (!"CS2".equalsIgnoreCase(game) && u.getRiotId() != null && u.getRiotId().contains("#"))) {
+            TrackerIntegrationService.SyncOutcome outcome = trackerService.syncUserStats(u, game);
             u = outcome.user();
         }
 

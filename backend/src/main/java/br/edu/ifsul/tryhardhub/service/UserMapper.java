@@ -20,6 +20,10 @@ public class UserMapper {
     }
 
     public Map<String, Object> toDto(User u, boolean includePrivate) {
+        return toDtoForGame(u, includePrivate, null);
+    }
+
+    public Map<String, Object> toDtoForGame(User u, boolean includePrivate, String targetGame) {
         Map<String, Object> dto = new LinkedHashMap<>();
         dto.put("id", u.getId());
         dto.put("displayName", u.getDisplayName());
@@ -27,6 +31,7 @@ public class UserMapper {
             dto.put("email", u.getEmail());
         }
         dto.put("riotId", u.getRiotId());
+        dto.put("steamId", u.getSteamId());
         dto.put("riotVerified", Boolean.TRUE.equals(u.getRiotVerified()));
         dto.put("riotVerificationMethod", u.getRiotVerificationMethod());
         dto.put("riotVerifiedAt", u.getRiotVerifiedAt() != null ? u.getRiotVerifiedAt().toString() : null);
@@ -40,11 +45,33 @@ public class UserMapper {
             games = List.of(u.getGame());
         }
         dto.put("games", games);
-        dto.put("rankTier", u.getRankTier());
-        dto.put("rankScore", u.getRankScore());
-        dto.put("roleName", u.getRoleName());
-        dto.put("avatarAgent", u.getAvatarAgent());
-        dto.put("topAgentsIcons", readList(u.getTopAgentsIconsJson(), new TypeReference<List<String>>() {}));
+
+        Map<String, Map<String, Object>> gameProfiles = readGameProfiles(u);
+        dto.put("gameProfiles", gameProfiles);
+
+        String activeGame = targetGame != null && !targetGame.isBlank()
+                ? targetGame.trim().toUpperCase()
+                : (u.getGame() != null ? u.getGame().trim().toUpperCase() : "VALORANT");
+        Map<String, Object> gp = gameProfiles.get(activeGame);
+
+        String rankTier = gp != null && gp.get("rankTier") != null ? String.valueOf(gp.get("rankTier")) : u.getRankTier();
+        int rankScore = gp != null && gp.get("rankScore") instanceof Number n ? n.intValue() : (u.getRankScore() != null ? u.getRankScore() : 15);
+        String roleName = gp != null && gp.get("roleName") != null ? String.valueOf(gp.get("roleName")) : u.getRoleName();
+        String avatarAgent = gp != null && gp.get("avatarItem") != null ? String.valueOf(gp.get("avatarItem")) : u.getAvatarAgent();
+        String trackerSource = gp != null && gp.get("trackerSource") != null ? String.valueOf(gp.get("trackerSource")) : u.getTrackerSource();
+        String trackerSyncedAt = gp != null && gp.get("trackerSyncedAt") != null
+                ? String.valueOf(gp.get("trackerSyncedAt"))
+                : (u.getTrackerSyncedAt() != null ? u.getTrackerSyncedAt().toString() : java.time.Instant.now().toString());
+
+        dto.put("rankTier", rankTier);
+        dto.put("rankScore", rankScore);
+        dto.put("roleName", roleName);
+        dto.put("avatarAgent", avatarAgent);
+        List<String> icons = readList(u.getTopAgentsIconsJson(), new TypeReference<List<String>>() {});
+        if (gp != null && gp.get("topIcons") instanceof List<?> ti && !ti.isEmpty()) {
+            icons = ti.stream().map(String::valueOf).toList();
+        }
+        dto.put("topAgentsIcons", icons);
         dto.put("objective", u.getObjective());
         dto.put("targetRankMin", u.getTargetRankMin());
         dto.put("targetRankMax", u.getTargetRankMax());
@@ -62,27 +89,72 @@ public class UserMapper {
         dto.put("shortNote", u.getShortNote());
         dto.put("availabilityStatus", Boolean.TRUE.equals(u.getAvailabilityStatus()));
         dto.put("privacyShowDiscord", Boolean.TRUE.equals(u.getPrivacyShowDiscord()));
-        dto.put("trackerSource", u.getTrackerSource());
-        dto.put("trackerSyncedAt", u.getTrackerSyncedAt().toString());
-        String srcLower = u.getTrackerSource() != null ? u.getTrackerSource().toLowerCase() : "";
-        boolean statsVerified = Boolean.TRUE.equals(u.getRiotVerified())
-                && !srcLower.isBlank()
-                && !srcLower.contains("declarado")
-                && !srcLower.contains("não verificado")
-                && !srcLower.contains("nao verificado");
+        dto.put("trackerSource", trackerSource);
+        dto.put("trackerSyncedAt", trackerSyncedAt);
+        String srcLower = trackerSource != null ? trackerSource.toLowerCase() : "";
+        boolean statsVerified = gp != null && gp.get("statsVerified") instanceof Boolean b
+                ? b
+                : (Boolean.TRUE.equals(u.getRiotVerified())
+                    && !srcLower.isBlank()
+                    && !srcLower.contains("declarado")
+                    && !srcLower.contains("não verificado")
+                    && !srcLower.contains("nao verificado"));
         dto.put("statsVerified", statsVerified);
-        dto.put("kdRatio", u.getKdRatio());
-        dto.put("winRate", u.getWinRate());
-        dto.put("wins", u.getWins());
-        dto.put("losses", u.getLosses());
-        dto.put("adr", u.getAdr());
-        dto.put("hsPct", u.getHsPct());
-        dto.put("topAgents", readList(u.getTopAgentsJson(), new TypeReference<List<Map<String, Object>>>() {}));
+        dto.put("kdRatio", gp != null && gp.get("kdRatio") instanceof Number n ? n.doubleValue() : u.getKdRatio());
+        dto.put("winRate", gp != null && gp.get("winRate") instanceof Number n ? n.doubleValue() : u.getWinRate());
+        dto.put("wins", gp != null && gp.get("wins") instanceof Number n ? n.intValue() : u.getWins());
+        dto.put("losses", gp != null && gp.get("losses") instanceof Number n ? n.intValue() : u.getLosses());
+        dto.put("adr", gp != null && gp.get("adr") instanceof Number n ? n.doubleValue() : u.getAdr());
+        dto.put("hsPct", gp != null && gp.get("hsPct") instanceof Number n ? n.doubleValue() : u.getHsPct());
+        Object topItemsObj = gp != null && gp.get("topItems") instanceof List<?> ? gp.get("topItems") : readList(u.getTopAgentsJson(), new TypeReference<List<Map<String, Object>>>() {});
+        dto.put("topAgents", topItemsObj);
         dto.put("reputationScore", u.getReputationScore());
         dto.put("reviewCount", u.getReviewCount());
         dto.put("reputationTags", readList(u.getReputationTagsJson(), new TypeReference<List<String>>() {}));
         dto.put("penaltyPoints", u.getPenaltyPoints());
         return dto;
+    }
+
+    public Map<String, Map<String, Object>> readGameProfiles(User u) {
+        Map<String, Map<String, Object>> profiles = new LinkedHashMap<>();
+        if (u.getGameProfilesJson() != null && !u.getGameProfilesJson().isBlank()) {
+            try {
+                Map<String, Map<String, Object>> parsed = objectMapper.readValue(
+                    u.getGameProfilesJson(),
+                    new TypeReference<Map<String, Map<String, Object>>>() {}
+                );
+                if (parsed != null) {
+                    profiles.putAll(parsed);
+                }
+            } catch (Exception ignored) {}
+        }
+        String primary = u.getGame() != null ? u.getGame().trim().toUpperCase() : "VALORANT";
+        if (!profiles.containsKey(primary)) {
+            Map<String, Object> legacy = new LinkedHashMap<>();
+            legacy.put("rankTier", u.getRankTier());
+            legacy.put("rankScore", u.getRankScore());
+            legacy.put("roleName", u.getRoleName());
+            legacy.put("avatarItem", u.getAvatarAgent());
+            legacy.put("kdRatio", u.getKdRatio());
+            legacy.put("winRate", u.getWinRate());
+            legacy.put("wins", u.getWins());
+            legacy.put("losses", u.getLosses());
+            legacy.put("adr", u.getAdr());
+            legacy.put("hsPct", u.getHsPct());
+            legacy.put("topItems", readList(u.getTopAgentsJson(), new TypeReference<List<Map<String, Object>>>() {}));
+            legacy.put("topIcons", readList(u.getTopAgentsIconsJson(), new TypeReference<List<String>>() {}));
+            String srcLower = u.getTrackerSource() != null ? u.getTrackerSource().toLowerCase() : "";
+            boolean sv = Boolean.TRUE.equals(u.getRiotVerified())
+                    && !srcLower.isBlank()
+                    && !srcLower.contains("declarado")
+                    && !srcLower.contains("não verificado")
+                    && !srcLower.contains("nao verificado");
+            legacy.put("statsVerified", sv);
+            legacy.put("trackerSource", u.getTrackerSource());
+            legacy.put("trackerSyncedAt", u.getTrackerSyncedAt() != null ? u.getTrackerSyncedAt().toString() : java.time.Instant.now().toString());
+            profiles.put(primary, legacy);
+        }
+        return profiles;
     }
 
     public <T> List<T> readList(String json, TypeReference<List<T>> typeRef) {

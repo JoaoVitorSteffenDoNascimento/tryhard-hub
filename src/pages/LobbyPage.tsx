@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
 import { SlidersHorizontal, Bookmark, Plus, ChevronRight, Mic, ExternalLink } from 'lucide-react';
 import { LobbyBannerCard } from '../components/LobbyBannerCard';
-import type { FixedGroup, GroupMember, UserProfile } from '../types';
+import {
+  GAME_META,
+  getVisualAssetForGame,
+  resolveGameProfile,
+  SLOT_ROLES_BY_GAME,
+} from '../constants/gameOptions';
+import type { FixedGroup, GameCode, GroupMember, UserProfile } from '../types';
 
 interface LobbyPageProps {
+  selectedGame: GameCode;
   activeGroup: FixedGroup;
   allGroups: FixedGroup[];
   availablePlayers: UserProfile[];
@@ -25,6 +32,7 @@ interface LobbyPageProps {
 const DEFAULT_SLOT_ROLES = ['CONTROLADOR', 'DUELISTA', 'INICIADOR', 'LIVRE', 'LIVRE'];
 
 export const LobbyPage: React.FC<LobbyPageProps> = ({
+  selectedGame,
   activeGroup,
   allGroups,
   availablePlayers,
@@ -51,6 +59,8 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
   const quickAvailable = availablePlayers
     .filter((p) => !memberIds.has(p.id) && p.availabilityStatus)
     .slice(0, 4);
+
+  const slotRoles = SLOT_ROLES_BY_GAME[selectedGame] || SLOT_ROLES_BY_GAME.VALORANT;
 
   function handleSaveFilters(e: React.FormEvent) {
     e.preventDefault();
@@ -184,7 +194,8 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                 <LobbyBannerCard
                   key={slotNum}
                   slotNumber={slotNum}
-                  roleLabel={DEFAULT_SLOT_ROLES[idx] || 'FLEX'}
+                  game={selectedGame}
+                  roleLabel={slotRoles[idx] || 'FLEX'}
                   member={member}
                   elevated={slotNum === 3 && activeGroup.maxSize === 5}
                   onInspect={(m) => onInspectPlayer(m.user)}
@@ -287,7 +298,9 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {quickAvailable.map((player) => (
+                {quickAvailable.map((player) => {
+                  const gp = resolveGameProfile(player, selectedGame);
+                  return (
                   <div
                     key={player.id}
                     className="rounded-[4px] bg-[#121D29]/90 border border-[#213346] px-2.5 py-2 flex items-center justify-between gap-2"
@@ -300,7 +313,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                       <img
                         src={
                           player.discordAvatarUrl ||
-                          `/assets/agents/icon-${player.avatarAgent || 'omen'}.png`
+                          getVisualAssetForGame(selectedGame, gp.avatarItem || player.avatarAgent, gp.roleName, 'icon')
                         }
                         alt={player.displayName}
                         className="w-8 h-8 rounded-full object-cover border border-[#344C64] shrink-0"
@@ -308,7 +321,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                       <div className="min-w-0 leading-tight">
                         <div className="text-[11.5px] font-semibold text-white whitespace-nowrap truncate">
                           {player.displayName}{' '}
-                          <span className="font-normal text-[#8EA3B7]">• {player.rankTier}</span>
+                          <span className="font-normal text-[#8EA3B7]">• {gp.rankTier || player.rankTier}</span>
                         </div>
                         <div className="text-[11px] font-medium text-[#2DD4A0] mt-0.5">
                           {player.compatibility ?? 85}% compatível
@@ -330,7 +343,8 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -385,7 +399,12 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                         m ? (
                           <img
                             key={m.user.id}
-                            src={`/assets/agents/icon-${m.user.avatarAgent || 'omen'}.png`}
+                            src={getVisualAssetForGame(
+                              group.game || selectedGame,
+                              resolveGameProfile(m.user, group.game || selectedGame).avatarItem || m.user.avatarAgent,
+                              m.roleLabel,
+                              'icon'
+                            )}
                             alt={m.user.displayName}
                             className="w-6 h-6 rounded-full object-cover border border-[#1B2B3B] bg-[#0B121A]"
                           />

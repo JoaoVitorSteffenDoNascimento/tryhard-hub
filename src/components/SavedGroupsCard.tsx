@@ -1,10 +1,12 @@
 import React from 'react';
 import { ChevronRight, CheckCircle2, Users } from 'lucide-react';
-import type { AvailabilityNotification, FixedGroup } from '../types';
+import { getVisualAssetForGame, resolveGameProfile } from '../constants/gameOptions';
+import type { AvailabilityNotification, FixedGroup, GameCode } from '../types';
 
 interface SavedGroupsCardProps {
   groups: FixedGroup[];
   notifications: AvailabilityNotification[];
+  selectedGame?: GameCode;
   subtitle?: string;
   onOpenLobby: (groupId: number) => void;
   onInviteToGroup: (groupId: number) => void;
@@ -14,6 +16,7 @@ interface SavedGroupsCardProps {
 export const SavedGroupsCard: React.FC<SavedGroupsCardProps> = ({
   groups,
   notifications,
+  selectedGame = 'VALORANT',
   subtitle,
   onOpenLobby,
   onInviteToGroup,
@@ -68,7 +71,12 @@ export const SavedGroupsCard: React.FC<SavedGroupsCardProps> = ({
                       member ? (
                         <img
                           key={member.user.id}
-                          src={`/assets/agents/icon-${member.user.avatarAgent || 'omen'}.png`}
+                          src={getVisualAssetForGame(
+                            group.game || selectedGame,
+                            resolveGameProfile(member.user, group.game || selectedGame).avatarItem || member.user.avatarAgent,
+                            member.roleLabel,
+                            'icon'
+                          )}
                           alt={member.user.displayName}
                           title={`${member.user.displayName} (${member.roleLabel})`}
                           className="w-8 h-8 rounded-full object-cover border border-[#38526B] bg-[#0B121A]"

@@ -19,11 +19,21 @@ import java.util.Map;
 @RequestMapping("/api/players")
 public class PlayerController {
 
-    private static final Map<String, int[]> RANGE_BOUNDS = Map.of(
-        "platina3-ascendente1", new int[]{17, 21},
-        "ouro1-platina2", new int[]{12, 16},
-        "diamante1-imortal1", new int[]{18, 24},
-        "todos", new int[]{0, 99}
+    private static final Map<String, int[]> RANGE_BOUNDS = Map.ofEntries(
+        Map.entry("platina3-ascendente1", new int[]{17, 21}),
+        Map.entry("ouro1-platina2", new int[]{12, 16}),
+        Map.entry("diamante1-imortal1", new int[]{18, 24}),
+        Map.entry("cs-prata-ouro", new int[]{8, 13}),
+        Map.entry("cs-ak-xerife", new int[]{14, 19}),
+        Map.entry("cs-aguia-global", new int[]{20, 27}),
+        Map.entry("cs-premier-0-10k", new int[]{3, 18}),
+        Map.entry("cs-premier-10k-20k", new int[]{18, 25}),
+        Map.entry("cs-premier-20k+", new int[]{25, 27}),
+        Map.entry("lol-ferro-prata", new int[]{3, 10}),
+        Map.entry("lol-ouro-platina", new int[]{11, 16}),
+        Map.entry("lol-esmeralda-diamante", new int[]{17, 21}),
+        Map.entry("lol-mestre-desafiante", new int[]{22, 27}),
+        Map.entry("todos", new int[]{0, 99})
     );
 
     private final UserRepository userRepo;
@@ -52,6 +62,7 @@ public class PlayerController {
             @RequestParam(defaultValue = "") String schedule,
             @RequestParam(defaultValue = "") String partyMode,
             @RequestParam(defaultValue = "") String playFrequency,
+            @RequestParam(defaultValue = "") String role,
             @RequestParam(defaultValue = "false") boolean discord,
             @RequestParam(defaultValue = "false") boolean mic,
             @RequestParam(defaultValue = "false") boolean calm,
@@ -116,13 +127,21 @@ public class PlayerController {
                 })
                 .map(p -> {
                     CompatibilityService.KnnMatchResult knn = compatibilityService.evaluate(viewer, p);
-                    Map<String, Object> dto = userMapper.toDto(p, false);
+                    Map<String, Object> dto = userMapper.toDtoForGame(p, false, game);
                     dto.put("compatibility", knn.compatibility());
                     dto.put("knnDistance", knn.knnDistance());
                     dto.put("knnBreakdown", knn.breakdown());
                     dto.put("matchReasons", knn.matchReasons());
                     dto.put("matchMismatches", knn.matchMismatches());
                     return dto;
+                })
+                .filter(dto -> {
+                    if (role != null && !role.isBlank() && !"Todas".equalsIgnoreCase(role) && !"Todos".equalsIgnoreCase(role)) {
+                        String rFilter = normText(role);
+                        String pRole = normText(String.valueOf(dto.getOrDefault("roleName", "")));
+                        return pRole.contains(rFilter) || "flex".equals(pRole);
+                    }
+                    return true;
                 })
                 .sorted(Comparator
                         .comparingInt((Map<String, Object> m) -> (Integer) m.get("compatibility")).reversed()

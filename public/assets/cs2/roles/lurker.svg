@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#0B131C"/>
+  <circle cx="60" cy="54" r="44" fill="#A78BFA" fill-opacity="0.09" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M28 60 C38 38 82 38 92 60 C82 82 38 82 28 60 Z M60 50 A10 10 0 1 0 60.1 50 Z" fill="none" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="96" width="84" height="16" rx="2" fill="#101C28" stroke="#A78BFA" stroke-opacity="0.45"/>
+  <text x="60" y="108" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="9" letter-spacing="1.2">LURKER</text>
+</svg>

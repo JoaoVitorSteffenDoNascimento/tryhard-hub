@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { X, ShieldCheck, Download, Trash2 } from 'lucide-react';
-import type { GameCode, UserProfile } from '../types';
+import type { GameCode, GameProfileData, UserProfile } from '../types';
 import {
+  GAME_META,
+  getHighlightOptionsForGame,
   OBJECTIVES,
   PLAY_FREQUENCIES,
   RANKS_BY_GAME,
+  resolveGameProfile,
   ROLES_BY_GAME,
   SCHEDULES,
 } from '../constants/gameOptions';
@@ -12,26 +15,37 @@ import { api } from '../services/api';
 
 interface EditProfileModalProps {
   user: UserProfile;
+  selectedGame?: GameCode;
   onClose: () => void;
-  onSave: (payload: Partial<UserProfile> & { manualStats?: boolean }) => Promise<void>;
+  onSave: (
+    payload: Partial<UserProfile> & {
+      manualStats?: boolean;
+      gameProfile?: Partial<GameProfileData> & { game: GameCode; manualStats?: boolean };
+    }
+  ) => Promise<void>;
   onAccountDeleted: () => void;
 }
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   user,
+  selectedGame,
   onClose,
   onSave,
   onAccountDeleted,
 }) => {
+  const initialGame = selectedGame || user.game || 'VALORANT';
+  const initialGp = resolveGameProfile(user, initialGame);
+
   const [displayName, setDisplayName] = useState(user.displayName);
   const [riotId, setRiotId] = useState(user.riotId || '');
+  const [steamId, setSteamId] = useState(user.steamId || '');
   const [discordHandle, setDiscordHandle] = useState(user.discordHandle || '');
-  const [game, setGame] = useState<GameCode>(user.game || 'VALORANT');
+  const [game, setGame] = useState<GameCode>(initialGame);
   const [games, setGames] = useState<GameCode[]>(
-    user.games && user.games.length > 0 ? user.games : [user.game || 'VALORANT']
+    user.games && user.games.length > 0 ? user.games : [initialGame]
   );
-  const [rankTier, setRankTier] = useState(user.rankTier);
-  const [roleName, setRoleName] = useState(user.roleName || 'Flex');
+  const [rankTier, setRankTier] = useState(initialGp.rankTier);
+  const [roleName, setRoleName] = useState(initialGp.roleName || 'Flex');
   const [objective, setObjective] = useState(user.objective);
   const [schedule, setSchedule] = useState(user.schedule);
   const [playFrequency, setPlayFrequency] = useState(user.playFrequency || '3 a 5x por semana');
@@ -42,15 +56,23 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [styleNoToxic, setStyleNoToxic] = useState(user.styleNoToxic);
   const [styleFocused, setStyleFocused] = useState(user.styleFocused);
   const [privacyShowDiscord, setPrivacyShowDiscord] = useState(user.privacyShowDiscord);
-  const [kdRatio, setKdRatio] = useState(String(user.kdRatio || 0));
-  const [winRate, setWinRate] = useState(String(user.winRate || 0));
-  const [adr, setAdr] = useState(String(user.adr || 0));
-  const [hsPct, setHsPct] = useState(String(user.hsPct || 0));
+  const [kdRatio, setKdRatio] = useState(String((initialGame === 'LOL' ? initialGp.kda ?? initialGp.kdRatio : initialGp.kdRatio) || 0));
+  const [winRate, setWinRate] = useState(String(initialGp.winRate || 0));
+  const [adr, setAdr] = useState(String(initialGp.adr || 0));
+  const [hsPct, setHsPct] = useState(String(initialGp.hsPct || 0));
+  const [rating, setRating] = useState(String(initialGp.rating || 0));
+  const [csPerMin, setCsPerMin] = useState(String(initialGp.csPerMin || 0));
+  const [kpPct, setKpPct] = useState(String(initialGp.kpPct || 0));
+  const [avatarItem, setAvatarItem] = useState(
+    initialGp.avatarItem || getHighlightOptionsForGame(initialGame)[0].slug
+  );
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const rankList = RANKS_BY_GAME[game] || RANKS_BY_GAME.VALORANT;
   const roleList = ROLES_BY_GAME[game] || ROLES_BY_GAME.VALORANT;
+  const highlightList = getHighlightOptionsForGame(game);
+  const meta = GAME_META[game];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,16 +82,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       const nextWr = Number(winRate) || 0;
       const nextAdr = Number(adr) || 0;
       const nextHs = Number(hsPct) || 0;
+      const nextRating = Number(rating) || 0;
+      const nextCsMin = Number(csPerMin) || 0;
+      const nextKp = Number(kpPct) || 0;
+      const prevGp = resolveGameProfile(user, game);
       const statsChanged =
-        rankTier !== user.rankTier ||
-        nextKd !== (user.kdRatio || 0) ||
-        nextWr !== (user.winRate || 0) ||
-        nextAdr !== (user.adr || 0) ||
-        nextHs !== (user.hsPct || 0);
+        rankTier !== prevGp.rankTier ||
+        nextKd !== ((game === 'LOL' ? prevGp.kda ?? prevGp.kdRatio : prevGp.kdRatio) || 0) ||
+        nextWr !== (prevGp.winRate || 0) ||
+        nextAdr !== (prevGp.adr || 0) ||
+        nextHs !== (prevGp.hsPct || 0) ||
+        nextRating !== (prevGp.rating || 0) ||
+        nextCsMin !== (prevGp.csPerMin || 0) ||
+        nextKp !== (prevGp.kpPct || 0);
 
       await onSave({
         displayName,
         riotId,
+        steamId,
         discordHandle,
         game,
         games: games.includes(game) ? games : [game, ...games],
@@ -85,7 +115,23 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         styleNoToxic,
         styleFocused,
         privacyShowDiscord,
-        ...(statsChanged
+        gameProfile: {
+          game,
+          rankTier,
+          roleName,
+          avatarItem,
+          kdRatio: nextKd,
+          winRate: nextWr,
+          adr: nextAdr,
+          hsPct: nextHs,
+          rating: nextRating,
+          kda: nextKd,
+          csPerMin: nextCsMin,
+          kpPct: nextKp,
+          topIcons: [avatarItem],
+          ...(statsChanged ? { manualStats: true } : {}),
+        },
+        ...(statsChanged && game === user.game
           ? {
               kdRatio: nextKd,
               winRate: nextWr,
@@ -152,12 +198,25 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   const next = e.target.value as GameCode;
                   setGame(next);
                   setGames((prev) => (prev.includes(next) ? prev : [...prev, next]));
-                  if (!RANKS_BY_GAME[next].includes(rankTier)) {
-                    setRankTier(RANKS_BY_GAME[next][0]);
-                  }
-                  if (!ROLES_BY_GAME[next].includes(roleName)) {
-                    setRoleName('Flex');
-                  }
+                  const nextGp = resolveGameProfile(user, next);
+                  setRankTier(
+                    RANKS_BY_GAME[next].includes(nextGp.rankTier)
+                      ? nextGp.rankTier
+                      : RANKS_BY_GAME[next][0]
+                  );
+                  setRoleName(
+                    ROLES_BY_GAME[next].includes(nextGp.roleName) ? nextGp.roleName : 'Flex'
+                  );
+                  setAvatarItem(
+                    nextGp.avatarItem || getHighlightOptionsForGame(next)[0].slug
+                  );
+                  setKdRatio(String((next === 'LOL' ? nextGp.kda ?? nextGp.kdRatio : nextGp.kdRatio) || 0));
+                  setWinRate(String(nextGp.winRate || 0));
+                  setAdr(String(nextGp.adr || 0));
+                  setHsPct(String(nextGp.hsPct || 0));
+                  setRating(String(nextGp.rating || 0));
+                  setCsPerMin(String(nextGp.csPerMin || 0));
+                  setKpPct(String(nextGp.kpPct || 0));
                 }}
                 className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
               >
@@ -205,12 +264,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Riot ID / Conta</label>
-              <input
-                value={riotId}
-                onChange={(e) => setRiotId(e.target.value)}
-                className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
-              />
+              <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                {game === 'CS2' ? 'Steam ID / Perfil' : 'Riot ID / Conta'}
+              </label>
+              {game === 'CS2' ? (
+                <input
+                  value={steamId}
+                  onChange={(e) => setSteamId(e.target.value)}
+                  placeholder="76561198... ou /id/nick"
+                  className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              ) : (
+                <input
+                  value={riotId}
+                  onChange={(e) => setRiotId(e.target.value)}
+                  placeholder="Ex: Steffen#BR1"
+                  className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              )}
             </div>
             <div>
               <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Discord</label>
@@ -312,29 +383,64 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           <div className="rounded bg-[#101A24] border border-[#24394E] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-display font-bold uppercase tracking-[0.04em] text-[#9EB2C5]">
-                Estatísticas Manuais
+                Estatísticas ({meta.shortName})
               </span>
               <span className="text-[10px] text-[#FCD34D]">
-                Exibidas como Não verificado até sincronizar Riot
+                Exibidas como Não verificado até sincronizar sua conta
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <div>
-                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">K/D</label>
-                <input type="number" step="0.01" min="0" max="10" value={kdRatio} onChange={(e) => setKdRatio(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">{meta.itemLabel}</label>
+                <select
+                  value={avatarItem}
+                  onChange={(e) => setAvatarItem(e.target.value)}
+                  className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                >
+                  {highlightList.map((opt) => (
+                    <option key={opt.slug} value={opt.slug}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">
+                  {game === 'LOL' ? 'KDA' : 'K/D'}
+                </label>
+                <input type="number" step="0.01" min="0" max="30" value={kdRatio} onChange={(e) => setKdRatio(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
               </div>
               <div>
                 <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">Win Rate %</label>
                 <input type="number" step="0.1" min="0" max="100" value={winRate} onChange={(e) => setWinRate(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
               </div>
-              <div>
-                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">ADR</label>
-                <input type="number" step="0.1" min="0" max="500" value={adr} onChange={(e) => setAdr(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
-              </div>
-              <div>
-                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">HS %</label>
-                <input type="number" step="0.1" min="0" max="100" value={hsPct} onChange={(e) => setHsPct(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
-              </div>
+              {game === 'LOL' ? (
+                <>
+                  <div>
+                    <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">CS / min</label>
+                    <input type="number" step="0.1" min="0" max="20" value={csPerMin} onChange={(e) => setCsPerMin(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">KP %</label>
+                    <input type="number" step="0.1" min="0" max="100" value={kpPct} onChange={(e) => setKpPct(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">ADR</label>
+                    <input type="number" step="0.1" min="0" max="500" value={adr} onChange={(e) => setAdr(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">
+                      {game === 'CS2' ? 'Rating' : 'HS %'}
+                    </label>
+                    {game === 'CS2' ? (
+                      <input type="number" step="0.01" min="0" max="10" value={rating} onChange={(e) => setRating(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                    ) : (
+                      <input type="number" step="0.1" min="0" max="100" value={hsPct} onChange={(e) => setHsPct(e.target.value)} className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white" />
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

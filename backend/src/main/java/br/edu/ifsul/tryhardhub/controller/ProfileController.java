@@ -90,6 +90,9 @@ public class ProfileController {
                 u.setRiotVerifiedAt(null);
             }
         }
+        if (body.get("steamId") instanceof String s) {
+            u.setSteamId(s.trim().isBlank() ? null : s.trim());
+        }
         if (body.get("discordHandle") instanceof String s) u.setDiscordHandle(s.trim().isBlank() ? null : s.trim());
         boolean manualCompetitiveChanged = Boolean.TRUE.equals(body.get("manualStats"));
         if (body.get("rankTier") instanceof String s && !s.isBlank()) {
@@ -180,6 +183,55 @@ public class ProfileController {
         u.setTagsJson(userMapper.toJson(tags));
         u.setShortNote((Boolean.TRUE.equals(u.getStyleCalm()) ? "Tranquilo" : "Focado")
                 + " • " + (Boolean.TRUE.equals(u.getCommMic()) ? "Mic" : "Texto"));
+        if (body.get("gameProfile") instanceof Map<?, ?> rawGp) {
+            String gpGame = rawGp.get("game") != null
+                    ? String.valueOf(rawGp.get("game")).trim().toUpperCase()
+                    : u.getGame();
+            Map<String, Map<String, Object>> profiles = userMapper.readGameProfiles(u);
+            Map<String, Object> gp = new LinkedHashMap<>(profiles.getOrDefault(gpGame, new LinkedHashMap<>()));
+
+            if (rawGp.get("rankTier") instanceof String rt && !rt.isBlank()) {
+                gp.put("rankTier", rt.trim());
+                gp.put("rankScore", compatibilityService.rankTierToScore(rt.trim()));
+            }
+            if (rawGp.get("roleName") instanceof String rn && !rn.isBlank()) {
+                gp.put("roleName", rn.trim());
+            }
+            if (rawGp.get("avatarItem") instanceof String ai && !ai.isBlank()) {
+                gp.put("avatarItem", ai.trim().toLowerCase());
+            }
+            if (rawGp.get("kdRatio") instanceof Number n) gp.put("kdRatio", roundScale(clamp(n.doubleValue(), 0.0, 20.0), 2));
+            if (rawGp.get("winRate") instanceof Number n) gp.put("winRate", roundScale(clamp(n.doubleValue(), 0.0, 100.0), 1));
+            if (rawGp.get("wins") instanceof Number n) gp.put("wins", (int) Math.round(clamp(n.doubleValue(), 0.0, 99999.0)));
+            if (rawGp.get("losses") instanceof Number n) gp.put("losses", (int) Math.round(clamp(n.doubleValue(), 0.0, 99999.0)));
+            if (rawGp.get("adr") instanceof Number n) gp.put("adr", roundScale(clamp(n.doubleValue(), 0.0, 500.0), 1));
+            if (rawGp.get("hsPct") instanceof Number n) gp.put("hsPct", roundScale(clamp(n.doubleValue(), 0.0, 100.0), 1));
+            if (rawGp.get("rating") instanceof Number n) gp.put("rating", roundScale(clamp(n.doubleValue(), 0.0, 10.0), 2));
+            if (rawGp.get("csRating") instanceof String cs && !cs.isBlank()) gp.put("csRating", cs.trim());
+            if (rawGp.get("kda") instanceof Number n) gp.put("kda", roundScale(clamp(n.doubleValue(), 0.0, 30.0), 2));
+            if (rawGp.get("csPerMin") instanceof Number n) gp.put("csPerMin", roundScale(clamp(n.doubleValue(), 0.0, 20.0), 1));
+            if (rawGp.get("kpPct") instanceof Number n) gp.put("kpPct", roundScale(clamp(n.doubleValue(), 0.0, 100.0), 1));
+            if (rawGp.get("visionPerMin") instanceof Number n) gp.put("visionPerMin", roundScale(clamp(n.doubleValue(), 0.0, 10.0), 2));
+            if (rawGp.get("topItems") instanceof List<?> ti) gp.put("topItems", ti);
+            if (rawGp.get("topIcons") instanceof List<?> tico) gp.put("topIcons", tico);
+            if (Boolean.TRUE.equals(rawGp.get("manualStats"))) {
+                gp.put("statsVerified", false);
+                gp.put("trackerSource", "Declarado pelo usuário (Não verificado)");
+                gp.put("trackerSyncedAt", Instant.now().toString());
+            }
+            profiles.put(gpGame, gp);
+            u.setGameProfilesJson(userMapper.toJson(profiles));
+
+            List<String> existingGames = new ArrayList<>(userMapper.readList(
+                    u.getGamesJson(),
+                    new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {}
+            ));
+            if (!existingGames.contains(gpGame)) {
+                existingGames.add(gpGame);
+                u.setGamesJson(userMapper.toJson(existingGames));
+            }
+        }
+
         u.setLastActiveAt(Instant.now());
 
         u = userRepo.save(u);
@@ -281,9 +333,23 @@ public class ProfileController {
     }
 
     @PostMapping("/tracker/sync")
-    public Map<String, Object> syncTracker(HttpServletRequest request) {
+    public Map<String, Object> syncTracker(
+            HttpServletRequest request,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
         User u = authService.requireUser(request);
-        TrackerIntegrationService.SyncOutcome outcome = trackerService.syncUserStats(u);
+        String targetGame = body != null && body.get("game") instanceof String gs && !gs.isBlank()
+                ? gs.trim().toUpperCase()
+                : u.getGame();
+        if (body != null && body.get("steamId") instanceof String st && !st.isBlank()) {
+            u.setSteamId(st.trim());
+            u = userRepo.save(u);
+        }
+        if (body != null && body.get("riotId") instanceof String ri && !ri.isBlank()) {
+            u.setRiotId(ri.trim());
+            u = userRepo.save(u);
+        }
+        TrackerIntegrationService.SyncOutcome outcome = trackerService.syncUserStats(u, targetGame);
         Instant syncedAt = outcome.user().getTrackerSyncedAt() != null
                 ? outcome.user().getTrackerSyncedAt()
                 : Instant.now();
