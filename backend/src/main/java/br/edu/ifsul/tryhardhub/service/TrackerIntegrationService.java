@@ -208,6 +208,27 @@ public class TrackerIntegrationService {
         String region = accData.get("region") != null ? String.valueOf(accData.get("region")) : defaultRegion;
         String puuid = accData.get("puuid") != null ? String.valueOf(accData.get("puuid")) : null;
 
+        if (puuid != null && !puuid.isBlank()) {
+            Optional<User> existingOwner = userRepo.findByRiotPuuid(puuid);
+            if (existingOwner.isPresent() && !existingOwner.get().getId().equals(user.getId())) {
+                if (Boolean.TRUE.equals(user.getRiotVerified())) {
+                    user.setRiotVerified(false);
+                    user.setRiotVerificationMethod(null);
+                    user.setRiotVerifiedAt(null);
+                    userRepo.save(user);
+                }
+                return new SyncOutcome(
+                    false,
+                    user.getTrackerSource(),
+                    "Esta conta Riot já está verificada por outro usuário no Tryhard Hub.",
+                    user
+                );
+            }
+            if (Boolean.TRUE.equals(user.getRiotVerified())) {
+                user.setRiotPuuid(puuid);
+            }
+        }
+
         // 2. MMR -> elo real atual (resiliente caso não tenha ranqueada na temporada atual)
         try {
             Map<String, Object> mmrResp = getHenrikJson("https://api.henrikdev.xyz/valorant/v2/mmr/" + region + "/" + encName + "/" + encTag);

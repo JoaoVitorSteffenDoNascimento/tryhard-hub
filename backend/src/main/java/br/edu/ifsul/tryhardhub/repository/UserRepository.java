@@ -10,6 +10,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
     Optional<User> findByDiscordId(String discordId);
     Optional<User> findByRiotIdIgnoreCase(String riotId);
+    Optional<User> findByRiotPuuid(String riotPuuid);
     boolean existsByEmailIgnoreCase(String email);
     long countByAvailabilityStatusTrue();
     List<User> findByIdNotAndGameIgnoreCase(Long id, String game);

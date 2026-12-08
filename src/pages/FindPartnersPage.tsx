@@ -286,8 +286,16 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                           className="w-11 h-11 rounded-full object-cover border border-[#38526B] bg-[#0B121A] shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="text-[15px] font-semibold text-white truncate">
-                            {player.displayName}
+                          <div className="text-[15px] font-semibold text-white truncate flex items-center gap-1.5">
+                            <span className="truncate">{player.displayName}</span>
+                            {player.riotVerified && (
+                              <span
+                                title={`Riot ID verificado (${player.riotVerificationMethod || 'Oficial'})`}
+                                className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
+                              >
+                                Riot ✓
+                              </span>
+                            )}
                           </div>
                           <div className="text-[12px] text-[#B7C7D6] flex items-center gap-1.5 flex-wrap">
                             <RankBadge rankTier={player.rankTier} size="xs" />

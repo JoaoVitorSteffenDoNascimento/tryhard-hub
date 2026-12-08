@@ -4,6 +4,7 @@ import br.edu.ifsul.tryhardhub.model.User;
 import br.edu.ifsul.tryhardhub.repository.UserRepository;
 import br.edu.ifsul.tryhardhub.service.AuthService;
 import br.edu.ifsul.tryhardhub.service.CompatibilityService;
+import br.edu.ifsul.tryhardhub.service.RiotVerificationService;
 import br.edu.ifsul.tryhardhub.service.TrackerIntegrationService;
 import br.edu.ifsul.tryhardhub.service.UserMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api")
@@ -22,6 +24,7 @@ public class ProfileController {
     private final AuthService authService;
     private final CompatibilityService compatibilityService;
     private final TrackerIntegrationService trackerService;
+    private final RiotVerificationService riotVerificationService;
     private final UserMapper userMapper;
 
     public ProfileController(
@@ -29,12 +32,14 @@ public class ProfileController {
             AuthService authService,
             CompatibilityService compatibilityService,
             TrackerIntegrationService trackerService,
+            RiotVerificationService riotVerificationService,
             UserMapper userMapper
     ) {
         this.userRepo = userRepo;
         this.authService = authService;
         this.compatibilityService = compatibilityService;
         this.trackerService = trackerService;
+        this.riotVerificationService = riotVerificationService;
         this.userMapper = userMapper;
     }
 
@@ -46,7 +51,16 @@ public class ProfileController {
         User u = authService.requireUser(request);
 
         if (body.get("displayName") instanceof String s && !s.isBlank()) u.setDisplayName(s.trim());
-        if (body.get("riotId") instanceof String s) u.setRiotId(s.trim().isBlank() ? null : s.trim());
+        if (body.get("riotId") instanceof String s) {
+            String nextRiotId = s.trim().isBlank() ? null : s.trim();
+            if (!Objects.equals(nextRiotId, u.getRiotId())) {
+                u.setRiotId(nextRiotId);
+                u.setRiotPuuid(null);
+                u.setRiotVerified(false);
+                u.setRiotVerificationMethod(null);
+                u.setRiotVerifiedAt(null);
+            }
+        }
         if (body.get("discordHandle") instanceof String s) u.setDiscordHandle(s.trim().isBlank() ? null : s.trim());
         if (body.get("rankTier") instanceof String s && !s.isBlank()) {
             u.setRankTier(s.trim());
@@ -104,5 +118,21 @@ public class ProfileController {
             "syncedAt", outcome.user().getTrackerSyncedAt().toString(),
             "user", userMapper.toDto(outcome.user(), true)
         );
+    }
+
+    @PostMapping("/riot/verify/start")
+    public Map<String, Object> startRiotVerify(
+            HttpServletRequest request,
+            @RequestBody Map<String, String> body
+    ) {
+        User u = authService.requireUser(request);
+        String riotId = body != null && body.get("riotId") != null ? body.get("riotId") : u.getRiotId();
+        return riotVerificationService.startChallenge(u, riotId);
+    }
+
+    @PostMapping("/riot/verify/confirm")
+    public Map<String, Object> confirmRiotVerify(HttpServletRequest request) {
+        User u = authService.requireUser(request);
+        return riotVerificationService.confirmChallenge(u);
     }
 }

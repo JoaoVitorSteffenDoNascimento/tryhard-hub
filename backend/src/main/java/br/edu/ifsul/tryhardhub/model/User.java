@@ -33,6 +33,18 @@ public class User {
     @Column(name = "riot_id", length = 80)
     private String riotId;
 
+    @Column(name = "riot_puuid", unique = true, length = 80)
+    private String riotPuuid;
+
+    @Column(name = "riot_verified")
+    private Boolean riotVerified = false;
+
+    @Column(name = "riot_verification_method", length = 40)
+    private String riotVerificationMethod;
+
+    @Column(name = "riot_verified_at")
+    private Instant riotVerifiedAt;
+
     @Column(name = "discord_id", unique = true, length = 64)
     private String discordId;
 
@@ -157,6 +169,14 @@ public class User {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getRiotId() { return riotId; }
     public void setRiotId(String riotId) { this.riotId = riotId; }
+    public String getRiotPuuid() { return riotPuuid; }
+    public void setRiotPuuid(String riotPuuid) { this.riotPuuid = riotPuuid; }
+    public Boolean getRiotVerified() { return riotVerified; }
+    public void setRiotVerified(Boolean riotVerified) { this.riotVerified = riotVerified; }
+    public String getRiotVerificationMethod() { return riotVerificationMethod; }
+    public void setRiotVerificationMethod(String riotVerificationMethod) { this.riotVerificationMethod = riotVerificationMethod; }
+    public Instant getRiotVerifiedAt() { return riotVerifiedAt; }
+    public void setRiotVerifiedAt(Instant riotVerifiedAt) { this.riotVerifiedAt = riotVerifiedAt; }
     public String getDiscordId() { return discordId; }
     public void setDiscordId(String discordId) { this.discordId = discordId; }
     public String getDiscordHandle() { return discordHandle; }

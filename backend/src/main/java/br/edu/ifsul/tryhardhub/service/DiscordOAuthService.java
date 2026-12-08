@@ -53,6 +53,7 @@ public class DiscordOAuthService {
     private final AvailabilityNotificationRepository notifRepo;
     private final AuthService authService;
     private final UserMapper userMapper;
+    private final TrackerIntegrationService trackerService;
     private final ObjectMapper objectMapper;
 
     private final Map<String, OAuthState> pendingStates = new ConcurrentHashMap<>();
@@ -68,6 +69,7 @@ public class DiscordOAuthService {
             AvailabilityNotificationRepository notifRepo,
             AuthService authService,
             UserMapper userMapper,
+            TrackerIntegrationService trackerService,
             ObjectMapper objectMapper
     ) {
         this.userRepo = userRepo;
@@ -76,6 +78,7 @@ public class DiscordOAuthService {
         this.notifRepo = notifRepo;
         this.authService = authService;
         this.userMapper = userMapper;
+        this.trackerService = trackerService;
         this.objectMapper = objectMapper;
     }
 
@@ -129,7 +132,7 @@ public class DiscordOAuthService {
                 + "?client_id=" + enc(clientId.trim())
                 + "&response_type=code"
                 + "&redirect_uri=" + enc(redirectUri)
-                + "&scope=" + enc("identify email")
+                + "&scope=" + enc("identify email connections")
                 + "&state=" + enc(state);
 
         return Map.of("configured", true, "url", url, "redirectUri", redirectUri);
@@ -251,8 +254,46 @@ public class DiscordOAuthService {
             user = userRepo.save(user);
         }
 
+        // Mecanismo 1: tenta verificar Riot ID automaticamente via Discord Connections
+        tryApplyVerifiedRiotConnection(user, accessToken);
+
         String sessionToken = authService.createSession(user);
         return baseFrontUrl + "/lobby?oauth_token=" + enc(sessionToken);
+    }
+
+    private void tryApplyVerifiedRiotConnection(User user, String accessToken) {
+        try {
+            HttpRequest connReq = HttpRequest.newBuilder()
+                    .uri(URI.create("https://discord.com/api/users/@me/connections"))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .GET()
+                    .timeout(Duration.ofSeconds(10))
+                    .build();
+            HttpResponse<String> connRes = http.send(connReq, HttpResponse.BodyHandlers.ofString());
+            if (connRes.statusCode() < 200 || connRes.statusCode() >= 300) return;
+
+            List<Map<String, Object>> conns = objectMapper.readValue(connRes.body(), new TypeReference<>() {});
+            for (Map<String, Object> c : conns) {
+                String type = c.get("type") != null ? String.valueOf(c.get("type")) : "";
+                boolean verified = Boolean.TRUE.equals(c.get("verified"));
+                String name = c.get("name") != null ? String.valueOf(c.get("name")).trim() : "";
+                if (("riotgames".equalsIgnoreCase(type) || "leagueoflegends".equalsIgnoreCase(type))
+                        && verified && name.contains("#")) {
+                    user.setRiotId(name);
+                    user.setRiotVerified(true);
+                    user.setRiotVerificationMethod("Discord Connections");
+                    user.setRiotVerifiedAt(Instant.now());
+                    user = userRepo.save(user);
+
+                    if (trackerService.isHenrikDevConfigured() || trackerService.isParseBotConfigured()) {
+                        trackerService.syncUserStats(user);
+                    }
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+            // Se falhar ou usuário não tiver conexão Riot no Discord, segue normalmente para o Desafio de Cartão
+        }
     }
 
     private String enc(String val) {

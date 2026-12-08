@@ -23,6 +23,9 @@ export interface UserProfile {
   displayName: string;
   email?: string;
   riotId: string | null;
+  riotVerified?: boolean;
+  riotVerificationMethod?: string | null;
+  riotVerifiedAt?: string | null;
   discordConnected?: boolean;
   discordHandle: string | null;
   discordAvatarUrl?: string | null;

@@ -11,6 +11,7 @@ interface ProfilePageProps {
   groups: FixedGroup[];
   notifications: AvailabilityNotification[];
   onEditProfile: () => void;
+  onOpenVerifyRiot: () => void;
   onSyncTracker: () => Promise<{ synced: boolean; message: string; source: string }>;
   onSelectMatch: (match: MatchRecord) => void;
   onOpenLobby: (groupId: number) => void;
@@ -24,6 +25,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   groups,
   notifications,
   onEditProfile,
+  onOpenVerifyRiot,
   onSyncTracker,
   onSelectMatch,
   onOpenLobby,
@@ -182,9 +184,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <dl className="space-y-2 text-[12px]">
               <div className="grid grid-cols-[88px_1fr] gap-2 items-center">
                 <dt className="text-[#8196AA]">Riot ID:</dt>
-                <dd className="text-white inline-flex items-center gap-1.5">
-                  <span>{user.riotId || 'Não informado'}</span>
-                  {user.riotId && <CheckCircle2 className="w-3.5 h-3.5 text-[#2DD4A0]" />}
+                <dd className="text-white flex items-center justify-between gap-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <span className="truncate">{user.riotId || 'Não informado'}</span>
+                    {user.riotVerified && <CheckCircle2 className="w-3.5 h-3.5 text-[#2DD4A0] shrink-0" />}
+                  </span>
+                  {user.riotVerified ? (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[#2DD4A0] font-semibold shrink-0">
+                      Verificado
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onOpenVerifyRiot}
+                      className="text-[10px] px-2 py-0.5 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-semibold shrink-0 cursor-pointer"
+                    >
+                      Verificar
+                    </button>
+                  )}
                 </dd>
               </div>
               <div className="grid grid-cols-[88px_1fr] gap-2 items-center">

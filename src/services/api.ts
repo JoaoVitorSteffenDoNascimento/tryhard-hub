@@ -113,6 +113,29 @@ export const api = {
       user: UserProfile;
     }>('/tracker/sync', { method: 'POST' }),
 
+  startRiotVerification: (riotId: string) =>
+    request<{
+      challengeMode: 'EXACT_CARD' | 'CHANGE_FROM_CURRENT';
+      riotId: string;
+      targetCardId: string;
+      targetCardName: string;
+      targetCardArt: string;
+      currentCardArt: string;
+      instruction: string;
+      expiresAt: string;
+    }>('/riot/verify/start', {
+      method: 'POST',
+      body: JSON.stringify({ riotId }),
+    }),
+
+  confirmRiotVerification: () =>
+    request<{
+      verified: boolean;
+      method: string;
+      syncMessage: string;
+      user: UserProfile;
+    }>('/riot/verify/confirm', { method: 'POST' }),
+
   searchPlayers: (params: {
     game: GameCode;
     objective?: string;

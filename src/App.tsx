@@ -22,6 +22,7 @@ import { CreateGroupModal } from './components/CreateGroupModal';
 import { VoiceRoomModal } from './components/VoiceRoomModal';
 import { RegisterMatchModal } from './components/RegisterMatchModal';
 import { ModerationModal } from './components/ModerationModal';
+import { RiotVerifyModal } from './components/RiotVerifyModal';
 
 function routeFromPath(pathname: string): AppRoute {
   if (pathname === '/register' || pathname === '/cadastro') return 'register';
@@ -76,6 +77,7 @@ export const App: React.FC = () => {
   const [voiceRoomOpen, setVoiceRoomOpen] = useState(false);
   const [matchModalTarget, setMatchModalTarget] = useState<MatchRecord | null | 'new'>(null);
   const [moderationOpen, setModerationOpen] = useState(false);
+  const [riotVerifyOpen, setRiotVerifyOpen] = useState(false);
 
   const [toast, setToast] = useState('');
 
@@ -479,6 +481,7 @@ export const App: React.FC = () => {
           groups={groups}
           notifications={notifications}
           onEditProfile={() => setEditProfileOpen(true)}
+          onOpenVerifyRiot={() => setRiotVerifyOpen(true)}
           onSyncTracker={handleSyncTracker}
           onSelectMatch={(m) => setMatchModalTarget(m)}
           onOpenLobby={handleActivateGroup}
@@ -546,6 +549,18 @@ export const App: React.FC = () => {
         <ModerationModal
           onClose={() => setModerationOpen(false)}
           onUpdated={() => loadWorkspaceData(selectedGame, filters)}
+        />
+      )}
+
+      {riotVerifyOpen && (
+        <RiotVerifyModal
+          initialRiotId={user.riotId || ''}
+          onClose={() => setRiotVerifyOpen(false)}
+          onVerified={(updatedUser, msg) => {
+            setUser(updatedUser);
+            loadWorkspaceData(selectedGame, filters);
+            showToast(msg);
+          }}
         />
       )}
 

@@ -237,19 +237,30 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
                 <div className="flex items-center justify-between text-[13px]">
                   <span className="text-[#889CB0]">Riot ID:</span>
-                  <button
-                    type="button"
-                    onClick={() => copyText(player.riotId || player.displayName, 'riot')}
-                    className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
-                  >
-                    <span>{player.riotId || 'Não informado'}</span>
-                    {player.riotId &&
-                      (copiedField === 'riot' ? (
-                        <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
-                      ))}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {player.riotVerified ? (
+                      <span className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
+                        Verificado
+                      </span>
+                    ) : (
+                      <span className="px-1.5 py-0.5 rounded bg-[#64748B]/15 border border-[#64748B]/30 text-[10px] text-[#94A3B8]">
+                        Não verificado
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => copyText(player.riotId || player.displayName, 'riot')}
+                      className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
+                    >
+                      <span>{player.riotId || 'Não informado'}</span>
+                      {player.riotId &&
+                        (copiedField === 'riot' ? (
+                          <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
+                        ))}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between text-[13px]">

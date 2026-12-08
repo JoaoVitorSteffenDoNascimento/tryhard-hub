@@ -27,6 +27,9 @@ public class UserMapper {
             dto.put("email", u.getEmail());
         }
         dto.put("riotId", u.getRiotId());
+        dto.put("riotVerified", Boolean.TRUE.equals(u.getRiotVerified()));
+        dto.put("riotVerificationMethod", u.getRiotVerificationMethod());
+        dto.put("riotVerifiedAt", u.getRiotVerifiedAt() != null ? u.getRiotVerifiedAt().toString() : null);
         boolean showDiscord = includePrivate || Boolean.TRUE.equals(u.getPrivacyShowDiscord());
         dto.put("discordConnected", u.getDiscordId() != null && !u.getDiscordId().isBlank());
         dto.put("discordHandle", showDiscord ? u.getDiscordHandle() : "Oculto (LGPD)");
