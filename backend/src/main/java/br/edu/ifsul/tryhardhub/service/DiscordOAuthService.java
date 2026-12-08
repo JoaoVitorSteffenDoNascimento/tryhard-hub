@@ -123,7 +123,7 @@ public class DiscordOAuthService {
         if (!isConfigured()) {
             return Map.of(
                 "configured", false,
-                "error", "Integração Discord OAuth2 ainda não configurada. Defina DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET nas variáveis de ambiente."
+                "error", "Login com Discord indisponível no momento."
             );
         }
 
@@ -150,7 +150,7 @@ public class DiscordOAuthService {
         String baseFrontUrl = st != null ? st.originUrl() : resolvePublicUrl(request);
 
         if (st == null || st.expiresAt().isBefore(Instant.now())) {
-            return baseFrontUrl + "/login?oauth_error=" + enc("Estado OAuth inválido ou expirado.");
+            return baseFrontUrl + "/login?oauth_error=" + enc("Sessão do Discord expirada. Tente entrar novamente.");
         }
         if (code == null || code.isBlank() || !isConfigured()) {
             return baseFrontUrl + "/login?oauth_error=" + enc("Autorização do Discord cancelada ou não configurada.");

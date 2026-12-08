@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { TopNavbar } from '../components/TopNavbar';
-import { Footer } from '../components/Footer';
 import { LgpdTermsModal } from '../components/LgpdTermsModal';
 import {
   OBJECTIVES,
@@ -78,7 +77,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
       return;
     }
     if (!acceptedLgpd) {
-      setError('É necessário concordar com os Termos de Uso e LGPD.');
+      setError('Você precisa aceitar os Termos de Uso e a Política de Privacidade.');
       return;
     }
     if (!riotId) setRiotId(displayName.trim());
@@ -128,7 +127,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
       num: '02',
       id: 2 as const,
       title: 'CONECTAR SERVIÇOS',
-      sub: 'Discord e Tracker.gg — opcional',
+      sub: 'Discord e Riot ID — opcional',
     },
     {
       num: '03',
@@ -316,13 +315,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       {acceptedLgpd && <Check className="w-3 h-3 stroke-[3]" />}
                     </button>
                     <span>
-                      Li e concordo com os{' '}
+                      Li e aceito os{' '}
                       <button
                         type="button"
                         onClick={() => setLgpdOpen(true)}
                         className="text-white underline hover:text-[#2DD4A0] cursor-pointer"
                       >
-                        Termos de Uso e Política de Privacidade (LGPD)
+                        Termos de Uso e a Política de Privacidade
                       </button>
                     </span>
                   </div>
@@ -362,7 +361,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       CONECTAR SERVIÇOS
                     </h2>
                     <p className="text-[12px] text-[#8FA2B5] mt-0.5">
-                      Vincule Riot ID (ParseBot) e Discord ou informe seu elo manualmente
+                      Informe seu Riot ID e Discord ou escolha seu elo manualmente
                     </p>
                   </div>
 
@@ -381,7 +380,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       }}
                       className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                     >
-                      <option value="VALORANT">Valorant (Tracker.gg / HenrikDev)</option>
+                      <option value="VALORANT">Valorant</option>
                       <option value="CS2">Counter-Strike 2 (CS2)</option>
                       <option value="LOL">League of Legends (LoL)</option>
                     </select>
@@ -410,7 +409,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
 
                   <div>
                     <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                      RIOT ID / TRACKER.GG (OPCIONAL)
+                      RIOT ID (OPCIONAL)
                     </label>
                     <input
                       type="text"
@@ -494,7 +493,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       PREFERÊNCIAS DE JOGO
                     </h2>
                     <p className="text-[12px] text-[#8FA2B5] mt-0.5">
-                      Defina como você prefere jogar (F02) e seu estilo de convivência
+                      Defina como você prefere jogar e seu estilo de convivência
                     </p>
                   </div>
 
@@ -516,7 +515,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                   <div className="grid grid-cols-3 gap-2.5">
                     <div>
                       <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                        FORMA (F02)
+                        FORMATO
                       </label>
                       <select
                         value={partyMode}
@@ -544,7 +543,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                     </div>
                     <div>
                       <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                        FREQUÊNCIA (F04)
+                        FREQUÊNCIA
                       </label>
                       <select
                         value={playFrequency}
@@ -611,7 +610,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
         </div>
       </main>
 
-      <Footer />
       {lgpdOpen && <LgpdTermsModal onClose={() => setLgpdOpen(false)} />}
     </div>
   );

@@ -214,7 +214,7 @@ public class MatchReviewController {
         if (reviewRepo.existsByMatchIdAndReviewerIdAndTargetUserId(matchId, reviewer.getId(), targetUserId)) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "Você já avaliou este parceiro nesta partida (limite: 1 avaliação por partida conforme F05)."
+                "Você já avaliou este parceiro nesta partida (limite: 1 avaliação por partida)."
             );
         }
 

@@ -229,7 +229,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <div className="absolute right-0 top-11 w-84 rounded bg-[#101A25] border border-[#24384C] shadow-2xl p-3 z-50">
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#1D2E40]">
                 <span className="font-display font-bold text-[13px] uppercase tracking-[0.06em] text-white">
-                  Convites & Notificações (F10)
+                  Convites e Notificações
                 </span>
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#182838] text-[#8DA3B8]">
                   Tempo Real
@@ -244,7 +244,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                       className="text-[12px] bg-[#142434] border border-[#2DD4A0]/40 rounded p-2.5"
                     >
                       <div className="text-white font-semibold">
-                        Convite: {inv.groupName} ({inv.compatibilityScore}% KNN)
+                        Convite: {inv.groupName} ({inv.compatibilityScore}% compatível)
                       </div>
                       <div className="text-[#9AB0C4] text-[11px] mb-2">
                         De {inv.inviterName} • {inv.inviterRank}
@@ -316,7 +316,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <button
               type="button"
               onClick={onToggleAvailability}
-              title="Alternar disponibilidade para jogar agora (F10)"
+              title="Alternar disponibilidade para jogar agora"
               className={`ml-1 px-2 py-0.5 rounded-[3px] text-[10px] font-bold tracking-[0.05em] uppercase border transition cursor-pointer ${
                 user.availabilityStatus
                   ? 'bg-[#2DD4A0]/12 border-[#2DD4A0]/45 text-[#2DD4A0] hover:bg-[#2DD4A0]/20'
@@ -349,7 +349,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 className="w-full px-3.5 py-2 text-left text-[12px] text-[#D7E3EE] hover:bg-[#182736] flex items-center gap-2.5 cursor-pointer"
               >
                 <UserCog className="w-4 h-4 text-[#2DD4A0]" />
-                <span>Editar Perfil & Privacidade LGPD</span>
+                <span>Editar perfil e privacidade</span>
               </button>
               <button
                 type="button"
@@ -360,7 +360,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 className="w-full px-3.5 py-2 text-left text-[12px] text-[#D7E3EE] hover:bg-[#182736] flex items-center gap-2.5 cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 text-[#60A5FA]" />
-                <span>Registrar Partida (F07)</span>
+                <span>Registrar partida</span>
               </button>
               <button
                 type="button"
@@ -371,7 +371,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 className="w-full px-3.5 py-2 text-left text-[12px] text-[#D7E3EE] hover:bg-[#182736] flex items-center gap-2.5 cursor-pointer"
               >
                 <ShieldAlert className="w-4 h-4 text-[#FBBF24]" />
-                <span>Painel de Moderação (48h)</span>
+                <span>Denúncias e Moderação</span>
               </button>
               <div className="my-1 border-t border-[#1D2E40]" />
               <button
@@ -383,7 +383,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 className="w-full px-3.5 py-2 text-left text-[12px] text-[#FF6B77] hover:bg-[#1E222B] flex items-center gap-2.5 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Sair da Conta</span>
+                <span>Sair</span>
               </button>
             </div>
           )}

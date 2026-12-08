@@ -35,7 +35,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       <div className="w-full max-w-[420px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
           <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-            Criar Novo Grupo Fixo (F09)
+            Criar Novo Grupo
           </h2>
           <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
             <X className="w-4 h-4" />

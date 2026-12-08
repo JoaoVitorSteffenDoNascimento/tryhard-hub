@@ -163,14 +163,12 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
 
               <div className="py-3">
                 <div className="text-[10px] font-semibold tracking-[0.06em] uppercase text-[#7D92A7]">
-                  COMPATIBILIDADE KNN
+                  COMPATIBILIDADE
                 </div>
                 <div className="text-[13px] font-semibold text-[#EEF4F9] mt-0.5">
                   {activeGroup.filters.minCompat}%+
                 </div>
               </div>
-
-              <div className="pt-3 text-[11px] text-[#788D9F]">Dados Tracker.gg via ParseBot</div>
             </div>
           )}
         </aside>
@@ -228,12 +226,12 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                 {openSlotsCount === 0
                   ? 'ABRIR SALA DE VOZ'
                   : searchingMatchmaking
-                    ? 'BUSCANDO PARCEIROS (KNN)...'
+                    ? 'BUSCANDO JOGADORES...'
                     : 'BUSCAR JOGADORES'}
               </span>
               <span className="text-[10px] font-medium tracking-[0.06em] uppercase text-white/90">
                 {openSlotsCount === 0
-                  ? 'LOBBY COMPLETO • COMUNICAÇÃO F08'
+                  ? 'LOBBY COMPLETO • ENTRAR NA CALL'
                   : searchingMatchmaking
                     ? `${queueCount} NA FILA • CLIQUE PARA CANCELAR`
                     : `PREENCHER ${openSlotsCount} ${openSlotsCount === 1 ? 'VAGA COMPATÍVEL' : 'VAGAS COMPATÍVEIS'}`}
@@ -285,7 +283,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
 
             {quickAvailable.length === 0 ? (
               <div className="rounded-[4px] bg-[#121D29]/70 border border-[#213346] p-3 text-[12px] text-[#8DA2B6] leading-relaxed">
-                Nenhum outro jogador online no momento. Quando novos jogadores entrarem na plataforma, os mais compatíveis pelo KNN aparecerão aqui.
+                Nenhum outro jogador online no momento. Assim que novos jogadores ficarem disponíveis, os mais compatíveis aparecerão aqui.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -313,7 +311,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                           <span className="font-normal text-[#8EA3B7]">• {player.rankTier}</span>
                         </div>
                         <div className="text-[11px] font-medium text-[#2DD4A0] mt-0.5">
-                          {player.compatibility ?? 85}% compatível (KNN)
+                          {player.compatibility ?? 85}% compatível
                         </div>
                       </div>
                     </button>
@@ -345,7 +343,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenVoiceRoom}
-                title="Abrir Sala de Voz do Grupo (F08)"
+                title="Abrir sala de voz do grupo"
                 className="text-[11px] text-[#2DD4A0] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Mic className="w-3 h-3" /> Voz

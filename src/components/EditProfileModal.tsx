@@ -107,7 +107,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tryhard-hub-dados-lgpd-${user.id}.json`;
+    a.download = `tryhard-hub-meus-dados-${user.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -127,7 +127,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       <div className="w-full max-w-[600px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
           <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-            Editar Perfil, Preferências &amp; LGPD
+            Editar perfil e privacidade
           </h2>
           <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
@@ -169,7 +169,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#D7E3EE] bg-[#101A24] border border-[#223548] rounded px-3 py-2">
-            <span className="text-[10px] uppercase text-[#8FA2B5] font-semibold">Jogos praticados (F03):</span>
+            <span className="text-[10px] uppercase text-[#8FA2B5] font-semibold">Jogos que você joga:</span>
             {(['VALORANT', 'CS2', 'LOL'] as GameCode[]).map((g) => (
               <label key={g} className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -248,7 +248,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Forma (F02)</label>
+              <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Formato</label>
               <select
                 value={partyMode}
                 onChange={(e) => setPartyMode(e.target.value as 'solo' | 'duo' | 'grupo')}
@@ -338,12 +338,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           </div>
 
-          {/* Privacidade e Direitos LGPD (NF05) */}
+          {/* Privacidade e controle da conta */}
           <div className="rounded bg-[#111C28] border border-[#24394E] p-3 space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#B7C8D8]">
                 <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
-                <span>Exibir meu Discord para parceiros compatíveis (LGPD)</span>
+                <span>Mostrar meu Discord para jogadores compatíveis</span>
               </div>
               <input
                 type="checkbox"
@@ -359,7 +359,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 onClick={handleExportLgpd}
                 className="px-2.5 h-7 rounded bg-[#162433] border border-[#2B4055] text-[11px] text-[#B7C8D8] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-3 h-3" /> Exportar Meus Dados (JSON)
+                <Download className="w-3 h-3" /> Baixar meus dados
               </button>
 
               {!confirmDelete ? (
@@ -368,7 +368,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   onClick={() => setConfirmDelete(true)}
                   className="px-2.5 h-7 rounded bg-[#FF4655]/15 border border-[#FF4655]/40 text-[11px] text-[#FF8C96] inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Trash2 className="w-3 h-3" /> Excluir Minha Conta (LGPD)
+                  <Trash2 className="w-3 h-3" /> Excluir minha conta
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5">

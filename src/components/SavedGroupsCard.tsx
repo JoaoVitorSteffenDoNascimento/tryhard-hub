@@ -124,20 +124,17 @@ export const SavedGroupsCard: React.FC<SavedGroupsCardProps> = ({
         </button>
       </section>
 
-      {/* Card NOTIFICAÇÕES DE DISPONIBILIDADE [F10] */}
+      {/* Card NOTIFICAÇÕES */}
       <section className="hud-panel rounded-[6px] p-4">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="font-display font-bold text-[14px] tracking-[0.04em] uppercase text-white">
-            NOTIFICAÇÕES DE DISPONIBILIDADE
+            NOTIFICAÇÕES
           </h3>
-          <span className="px-1.5 py-0.5 rounded bg-[#182635] border border-[#283B4F] text-[10px] font-semibold text-[#91A6BA]">
-            F10
-          </span>
         </div>
 
         <div className="space-y-2 text-[12px]">
           {notifications.length === 0 ? (
-            <p className="text-[#7D93A8]">Nenhuma notificação de disponibilidade no momento.</p>
+            <p className="text-[#7D93A8]">Nenhuma notificação no momento.</p>
           ) : (
             notifications.slice(0, 3).map((n, i) => (
               <div key={n.id} className="flex items-start gap-2 text-[#C8D5E3]">

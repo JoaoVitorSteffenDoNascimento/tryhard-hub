@@ -63,7 +63,7 @@ public class MatchmakingController {
     public SseEmitter stream(@RequestParam String token) {
         User user = sessionRepo.findById(token)
                 .map(SessionToken::getUser)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido para SSE."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada."));
         return realtimeService.subscribe(user.getId());
     }
 
@@ -73,7 +73,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         List<Map<String, Object>> received = inviteRepo.findByInviteeIdAndStatusOrderByIdDesc(user.getId(), "PENDING")
@@ -102,7 +102,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         GroupInvite inv = inviteRepo.findById(id)
@@ -178,7 +178,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         GroupInvite inv = inviteRepo.findById(id)
@@ -203,7 +203,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         Optional<MatchmakingEntry> active = queueRepo.findFirstByUserIdAndStatusOrderByIdDesc(user.getId(), "SEARCHING");
@@ -225,7 +225,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         Long groupId = body != null && body.get("groupId") instanceof Number n ? n.longValue() : null;
@@ -297,7 +297,7 @@ public class MatchmakingController {
             AvailabilityNotification notif = new AvailabilityNotification();
             notif.setUser(candidate);
             notif.setType("matchmaking_invite");
-            notif.setMessage("Matchmaking KNN (" + match.compatibility() + "%): " + user.getDisplayName() + " convidou você para " + group.getName() + ".");
+            notif.setMessage("Busca automática (" + match.compatibility() + "%): " + user.getDisplayName() + " convidou você para " + group.getName() + ".");
             notif.setRelatedUserId(user.getId());
             notifRepo.save(notif);
 
@@ -341,7 +341,7 @@ public class MatchmakingController {
         if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         queueRepo.deleteByUserIdAndStatus(user.getId(), "SEARCHING");

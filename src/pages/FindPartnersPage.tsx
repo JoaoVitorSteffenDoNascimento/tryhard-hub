@@ -107,7 +107,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
           BUSCAR PARCEIROS &nbsp;•&nbsp; {selectedGame}
         </h1>
         <p className="text-[12px] text-[#8FA2B5] mt-1">
-          Parceiros ordenados pelo algoritmo KNN com base em suas preferências, elo, estatísticas e objetivos
+          Jogadores ordenados por afinidade com suas preferências, elo, estatísticas e objetivos
         </p>
       </div>
 
@@ -201,7 +201,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
 
             <div>
               <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
-                Forma de Jogar (F02)
+                Como prefere jogar
               </label>
               <div className="relative">
                 <select
@@ -220,7 +220,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
 
             <div>
               <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
-                Frequência de Jogo (F04)
+                Frequência de jogo
               </label>
               <div className="relative">
                 <select
@@ -318,7 +318,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-7 text-center text-[13px] text-[#93A7BA] space-y-1.5">
                 <div className="text-white font-semibold">Nenhum parceiro encontrado ainda</div>
                 <p className="text-[12px] text-[#7D92A7]">
-                  O banco de produção não possui usuários simulados. Assim que outros jogadores reais se cadastrarem no {selectedGame}, o algoritmo KNN exibirá os mais compatíveis aqui.
+                  Ainda não há outros jogadores disponíveis para {selectedGame}. Assim que novos jogadores entrarem, os mais compatíveis aparecerão aqui.
                 </p>
               </div>
             ) : (
@@ -350,7 +350,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                             <span className="truncate">{player.displayName}</span>
                             {player.statsVerified ? (
                               <span
-                                title={`Riot ID e estatísticas verificados (${player.trackerSource})`}
+                                title="Riot ID e estatísticas verificados"
                                 className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
                               >
                                 Verificado ✓
@@ -383,7 +383,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                             <RankBadge rankTier={player.rankTier} size="xs" />
                             <span className="text-[#6E8499]">•</span>
                             <span className="text-[#2DD4A0] font-semibold">
-                              Sinergia KNN: {player.compatibility ?? 85}%
+                              Compatibilidade: {player.compatibility ?? 85}%
                             </span>
                             {(player.kdRatio > 0 || player.winRate > 0 || player.adr > 0) && (
                               <>
@@ -501,7 +501,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
           <div className="hud-panel rounded-[6px] p-4 space-y-2.5 text-[12px]">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-[13px] uppercase tracking-[0.04em] text-white">
-                Satisfação das Sugestões (NF01)
+                Avalie as Sugestões
               </h3>
               <span
                 className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
@@ -512,11 +512,11 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
               >
                 {feedbackSummary && feedbackSummary.totalCount > 0
                   ? `${feedbackSummary.averageRating.toFixed(2)} / 5`
-                  : 'Meta > 2,9'}
+                  : 'Sem avaliações'}
               </span>
             </div>
             <p className="text-[11px] text-[#8EA3B7]">
-              Meta do projeto: média &gt; 2,9 (superando 2,86 do matchmaking).{' '}
+              O que você achou das sugestões de parceiros?{' '}
               {feedbackSummary && feedbackSummary.totalCount > 0 && `(${feedbackSummary.totalCount} votos)`}
             </p>
             <div className="flex items-center gap-1.5">
@@ -554,7 +554,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
               }}
               className="w-full h-8 rounded bg-[#182738] hover:bg-[#22374D] border border-[#2E465E] text-[11px] font-display font-bold uppercase text-white cursor-pointer"
             >
-              {fbSaving ? 'SALVANDO...' : 'AVALIAR SUGESTÕES KNN'}
+              {fbSaving ? 'SALVANDO...' : 'ENVIAR AVALIAÇÃO'}
             </button>
           </div>
         </aside>

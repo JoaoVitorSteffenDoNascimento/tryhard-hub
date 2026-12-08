@@ -123,7 +123,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       if (res.configured && res.url) {
         window.location.href = res.url;
       } else {
-        setSyncError(res.error || 'Discord OAuth2 não configurado neste ambiente.');
+        setSyncError(res.error || 'Conexão com o Discord indisponível no momento.');
       }
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Erro ao conectar Discord');
@@ -219,7 +219,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
             <dl className="space-y-1.5 text-[12px]">
               <div className="grid grid-cols-[88px_1fr] gap-2">
-                <dt className="text-[#8196AA]">Jogos (F03):</dt>
+                <dt className="text-[#8196AA]">Jogos:</dt>
                 <dd className="text-[#E6EEF6]">
                   {(user.games && user.games.length > 0 ? user.games : [user.game]).join(', ')}
                 </dd>
@@ -229,7 +229,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <dd className="text-[#E6EEF6]">{user.objective}</dd>
               </div>
               <div className="grid grid-cols-[88px_1fr] gap-2">
-                <dt className="text-[#8196AA]">Modo (F02):</dt>
+                <dt className="text-[#8196AA]">Formato:</dt>
                 <dd className="text-[#E6EEF6] capitalize">{user.partyMode}</dd>
               </div>
               <div className="grid grid-cols-[88px_1fr] gap-2">
@@ -294,10 +294,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 </dd>
               </div>
               <div className="grid grid-cols-[88px_1fr] gap-2">
-                <dt className="text-[#8196AA]">Origem:</dt>
-                <dd className="text-[#C8D5E3]">{user.trackerSource}</dd>
-              </div>
-              <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Atualizado:</dt>
                 <dd className="text-[#9EB2C5]">
                   {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
@@ -320,7 +316,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight">
-                  ESTATÍSTICAS DO TRACKER.GG ({user.game})
+                  ESTATÍSTICAS ({user.game})
                 </h2>
                 {user.statsVerified ? (
                   <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
@@ -333,7 +329,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-[#8499AE] mt-0.5">
-                Fonte ativa: {user.trackerSource} • Atualizado em{' '}
+                Perfil atualizado em{' '}
                 {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
               </p>
             </div>
@@ -559,7 +555,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {user.topAgents.length === 0 ? (
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
                 Nenhum agente sincronizado ainda. Vincule seu Riot ID e clique em{' '}
-                <strong>FORÇAR ATUALIZAÇÃO TRACKER.GG</strong> abaixo.
+                <strong>ATUALIZAR ESTATÍSTICAS</strong> abaixo.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -603,7 +599,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </h3>
             {matches.length === 0 ? (
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
-                Nenhuma partida registrada ainda. Sincronize seu Tracker.gg ou registre uma partida na engrenagem superior.
+                Nenhuma partida registrada ainda. Atualize suas estatísticas ou registre uma partida pelo menu de configurações.
               </div>
             ) : (
               <div className="space-y-2">
@@ -614,7 +610,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       key={m.id}
                       type="button"
                       onClick={() => onSelectMatch(m)}
-                      title="Clique para avaliar parceiros desta partida (F05)"
+                      title="Clique para avaliar os parceiros desta partida"
                       className={`w-full rounded-[3px] px-3 py-2 border-l-[3px] flex items-center justify-between transition cursor-pointer text-left ${
                         isWin
                           ? 'bg-[#12312C]/80 hover:bg-[#163D36] border-l-[#2DD4A0] border border-[#214D44]'
@@ -663,7 +659,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             className="mt-3.5 w-full h-9 rounded-[3px] bg-[#131F2C] hover:bg-[#1B2C3E] border border-[#2D4257] font-display font-bold text-[12px] tracking-[0.06em] uppercase text-[#E4ECF4] inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            <span>{syncing ? 'SINCRONIZANDO...' : 'FORÇAR ATUALIZAÇÃO TRACKER.GG'}</span>
+            <span>{syncing ? 'SINCRONIZANDO...' : 'ATUALIZAR ESTATÍSTICAS'}</span>
           </button>
 
           {syncMessage && (
@@ -675,11 +671,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
           <div className="mt-4 pt-4 border-t border-[#1C2D3F]">
             <h3 className="font-display font-bold text-[13px] tracking-[0.04em] uppercase text-[#DCE5EE] mb-2">
-              AVALIAÇÕES RECEBIDAS (F05)
+              AVALIAÇÕES RECEBIDAS
             </h3>
             {reviews.length === 0 ? (
               <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3.5 text-[12px] text-[#8DA2B6]">
-                Você ainda não recebeu avaliações individuais. Ao jogar em grupo e registrar partidas (F07), seus colegas poderão avaliar sua comunicação e respeito.
+                Você ainda não recebeu avaliações individuais. Ao jogar em grupo e registrar partidas, seus colegas poderão avaliar sua comunicação e respeito.
               </div>
             ) : (
               <div className="space-y-2">

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, SlidersHorizontal, MonitorCheck, Users, Crosshair, Check } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { TopNavbar } from '../components/TopNavbar';
-import { Footer } from '../components/Footer';
 import type { AppRoute, UserProfile } from '../types';
 import { api } from '../services/api';
 
@@ -63,7 +62,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
         window.location.href = res.url;
         return;
       }
-      setError(res.error || 'Discord OAuth2 não configurado neste servidor.');
+      setError(res.error || 'Login com Discord indisponível no momento.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao iniciar login com Discord');
     } finally {
@@ -74,7 +73,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
   function handleTrackerEntry() {
     setError('');
     setInfoMsg(
-      'Crie sua conta e informe seu Riot ID no Passo 02 para sincronizar automaticamente via ParseBot / Tracker.gg!'
+      'Crie sua conta e informe seu Riot ID no Passo 02 para importar suas estatísticas automaticamente!'
     );
     setTimeout(() => onNavigate('register'), 900);
   }
@@ -85,7 +84,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
 
       <div className="pointer-events-none hidden lg:block absolute left-28 top-32 text-[9px] text-[#455B70]/70 font-mono select-none">
         <div className="text-lg leading-none mb-1">+</div>
-        <div>Compatibilidade KNN</div>
+        <div>Compatibilidade</div>
         <div>Mic • Elo</div>
       </div>
       <div className="pointer-events-none hidden lg:block absolute right-24 top-32 text-[9px] text-[#455B70]/70 font-mono select-none text-right">
@@ -93,7 +92,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
         <div className="text-lg leading-none mt-1">+</div>
       </div>
       <div className="pointer-events-none hidden lg:block absolute right-28 bottom-32 text-[9px] text-[#455B70]/70 font-mono select-none text-right">
-        <div>LGPD Protegida</div>
+        <div>Perfil Seguro</div>
         <div className="text-lg leading-none mt-1">+</div>
       </div>
 
@@ -122,18 +121,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
               </h1>
 
               <p className="mt-3.5 text-[13px] leading-[1.55] text-[#9EB1C3] max-w-[300px]">
-                Combine suas preferências de jogo com estatísticas reais do Tracker.gg via ParseBot e algoritmo KNN.
+                Combine seu estilo de jogo, objetivos e estatísticas reais para montar o time certo.
               </p>
 
               <ul className="mt-8 space-y-4">
                 {[
                   {
                     icon: SlidersHorizontal,
-                    text: 'Compatibilidade KNN por elo, objetivo e horários',
+                    text: 'Compatibilidade por elo, objetivo e horários',
                   },
                   {
                     icon: MonitorCheck,
-                    text: 'Estatísticas sincronizadas (Valorant • Tracker.gg)',
+                    text: 'Estatísticas atualizadas do seu perfil',
                   },
                   {
                     icon: Users,
@@ -195,7 +194,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                   className="btn-corner-accent w-full h-10 rounded-[3px] bg-[#121D29] hover:bg-[#192837] border border-[#FF4655]/85 text-white font-display font-bold text-[13px] tracking-[0.05em] uppercase flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                 >
                   <Crosshair className="w-4 h-4 text-[#FF4655]" />
-                  <span>CADASTRAR COM TRACKER.GG (RIOT ID)</span>
+                  <span>CADASTRAR COM RIOT ID</span>
                 </button>
               </div>
 
@@ -266,7 +265,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                   <button
                     type="button"
                     onClick={() =>
-                      setInfoMsg('Entre via Discord OAuth2 ou crie uma nova conta com seu e-mail.')
+                      setInfoMsg('Entre com sua conta do Discord ou crie uma nova conta com seu e-mail.')
                     }
                     className="text-[11px] text-[#9FB2C5] underline underline-offset-2 hover:text-white cursor-pointer"
                   >
@@ -297,8 +296,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
           </section>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 };

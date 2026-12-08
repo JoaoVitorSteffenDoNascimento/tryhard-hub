@@ -237,7 +237,7 @@ public class AuthController {
         AvailabilityNotification notif = new AvailabilityNotification();
         notif.setUser(u);
         notif.setType("welcome");
-        notif.setMessage("Conta criada! Use Buscar Parceiros ou Matchmaking KNN para encontrar seu time.");
+        notif.setMessage("Conta criada! Use Buscar Parceiros ou a busca no Lobby para encontrar seu time.");
         notifRepo.save(notif);
 
         String token = authService.createSession(u);

@@ -120,7 +120,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 <RankBadge rankTier={player.rankTier} size="xs" />
                 {!isSelf && (
                   <span className="text-[#2DD4A0] font-semibold">
-                    • {player.compatibility ?? 85}% compatível (KNN)
+                    • {player.compatibility ?? 85}% compatível
                   </span>
                 )}
               </div>
@@ -167,7 +167,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                     : 'border-transparent text-[#8599AD] hover:text-white'
                 }`}
               >
-                Avaliar Parceiro (F05)
+                Avaliar Parceiro
               </button>
               <button
                 type="button"
@@ -182,7 +182,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                     : 'border-transparent text-[#8599AD] hover:text-white'
                 }`}
               >
-                Denunciar (F06)
+                Denunciar
               </button>
             </>
           )}
@@ -204,7 +204,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             <div className="space-y-4">
               {player.statsVerified ? (
                 <div className="px-3 py-1.5 rounded bg-[#2DD4A0]/12 border border-[#2DD4A0]/35 text-[11px] text-[#7EF0CB]">
-                  ✓ Estatísticas verificadas ({player.trackerSource})
+                  ✓ Estatísticas verificadas
                 </div>
               ) : (
                 <div className="px-3 py-1.5 rounded bg-[#FBBF24]/12 border border-[#FBBF24]/35 text-[11px] text-[#FDE68A]">
@@ -230,7 +230,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 <div className="rounded bg-[#101A24] border border-[#203345] p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] font-display font-bold uppercase tracking-[0.06em] text-[#2DD4A0]">
-                      Detalhamento KNN — DP04 (Distância: {player.knnDistance?.toFixed(3)})
+                      Combinação por estilo de jogo
                     </div>
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[11px]">
@@ -240,7 +240,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                       ['Comunicação', player.knnBreakdown.comunicacao],
                       ['Elo & Perf.', player.knnBreakdown.elo],
                       ['Horário', player.knnBreakdown.horario],
-                      ['Modo (F02)', player.knnBreakdown.modoJogo],
+                      ['Formato', player.knnBreakdown.modoJogo],
                     ].map(([k, v]) => {
                       const pct = Number(v ?? 0);
                       return (
@@ -298,7 +298,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
               <div className="rounded bg-[#121D29] border border-[#223548] p-3.5 space-y-2.5">
                 <div className="text-[11px] font-display font-bold uppercase tracking-[0.05em] text-[#9FB2C5]">
-                  Contatos para Combinar Partida (NF03)
+                  Contatos para Jogar
                 </div>
 
                 <div className="flex items-center justify-between text-[13px]">
@@ -355,9 +355,9 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#889CB0]">Origem dos dados:</span>
+                  <span className="text-[#889CB0]">Perfil atualizado:</span>
                   <span className="text-[#C8D5E3]">
-                    {player.trackerSource} ({new Date(player.trackerSyncedAt).toLocaleString('pt-BR')})
+                    {new Date(player.trackerSyncedAt).toLocaleString('pt-BR')}
                   </span>
                 </div>
               </div>
@@ -365,7 +365,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               {reviews.length > 0 && (
                 <div className="rounded bg-[#101A24] border border-[#203345] p-3 space-y-2 max-h-36 overflow-y-auto custom-scroll">
                   <div className="text-[10px] font-display font-bold uppercase tracking-[0.05em] text-[#9FB2C5]">
-                    Avaliações Recebidas (F05)
+                    Avaliações Recebidas
                   </div>
                   {reviews.slice(0, 4).map((rev) => (
                     <div key={rev.id} className="rounded bg-[#142230] px-2.5 py-2 text-[11px] space-y-1">
@@ -520,7 +520,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               <div className="flex items-center gap-2 text-[12px] text-[#FCD34D] bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded px-3 py-2">
                 <Flag className="w-4 h-4 shrink-0" />
                 <span>
-                  Apenas denúncias procedentes afetam a reputação. Atendimento pela moderação em até 48h (NF04).
+                  Apenas denúncias confirmadas pela moderação afetam a reputação. Análise em até 48h.
                 </span>
               </div>
 

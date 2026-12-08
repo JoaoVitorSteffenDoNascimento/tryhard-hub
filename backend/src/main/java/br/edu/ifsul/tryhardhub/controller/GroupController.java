@@ -147,7 +147,7 @@ public class GroupController {
         if (inviter.getRestrictedUntil() != null && inviter.getRestrictedUntil().isAfter(Instant.now())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Sua conta está com restrição temporária até " + inviter.getRestrictedUntil() + " por denúncia procedente (F06)."
+                "Sua conta está com restrição temporária até " + inviter.getRestrictedUntil() + " por denúncia confirmada pela moderação."
             );
         }
         FixedGroup g = groupRepo.findByIdAndOwnerId(id, inviter.getId())
@@ -193,7 +193,7 @@ public class GroupController {
         AvailabilityNotification notif = new AvailabilityNotification();
         notif.setUser(candidate);
         notif.setType("group_invite");
-        notif.setMessage(inviter.getDisplayName() + " convidou você para o grupo " + g.getName() + " (Sinergia KNN: " + compat + "%).");
+        notif.setMessage(inviter.getDisplayName() + " convidou você para o grupo " + g.getName() + " (Compatibilidade: " + compat + "%).");
         notif.setRelatedUserId(inviter.getId());
         notifRepo.save(notif);
 

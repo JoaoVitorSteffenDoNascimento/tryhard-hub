@@ -80,7 +80,7 @@ public class RiotVerificationService {
         if (henrikDevApiKey == null || henrikDevApiKey.isBlank()) {
             throw new ResponseStatusException(
                 HttpStatus.SERVICE_UNAVAILABLE,
-                "HENRIKDEV_API_KEY não configurada no servidor para validar o cartão do Valorant."
+                "Verificação automática indisponível no momento."
             );
         }
         String riotId = rawRiotId != null ? rawRiotId.trim() : "";
@@ -228,12 +228,12 @@ public class RiotVerificationService {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conta Riot " + name + "#" + tag + " não encontrada.");
             }
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Falha ao consultar API Riot/HenrikDev (HTTP " + res.statusCode() + ").");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Não foi possível consultar sua conta Riot agora (código " + res.statusCode() + ").");
             }
             Map<String, Object> root = objectMapper.readValue(res.body(), new TypeReference<>() {});
             Object dataObj = root.get("data");
             if (!(dataObj instanceof Map<?, ?> m)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Dados da conta não retornados pela API.");
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Não foi possível obter os dados da conta Riot.");
             }
             return (Map<String, Object>) m;
         } catch (ResponseStatusException e) {

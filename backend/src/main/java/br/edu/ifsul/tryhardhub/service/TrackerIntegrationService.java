@@ -117,7 +117,7 @@ public class TrackerIntegrationService {
                 return new SyncOutcome(
                     false,
                     user.getTrackerSource(),
-                    "Não foi possível consultar a conta " + riotId + " na API externa: " + ex.getMessage(),
+                    "Não foi possível consultar a conta " + riotId + " no momento.",
                     user
                 );
             }
@@ -130,7 +130,7 @@ public class TrackerIntegrationService {
         return new SyncOutcome(
             false,
             "Declarado pelo usuário",
-            "Nenhuma chave PARSEBOT_API_KEY ou HENRIKDEV_API_KEY configurada. Mantendo dados declarados pelo usuário.",
+            "Atualização automática indisponível no momento. Mantendo os dados informados no perfil.",
             user
         );
     }
@@ -191,11 +191,11 @@ public class TrackerIntegrationService {
             }
         }
 
-        user.setTrackerSource("Tracker.gg via ParseBot");
+        user.setTrackerSource("Perfil sincronizado");
         user.setTrackerSyncedAt(Instant.now());
         user = userRepo.save(user);
 
-        return new SyncOutcome(true, "Tracker.gg via ParseBot", "Estatísticas sincronizadas do Tracker.gg via ParseBot.", user);
+        return new SyncOutcome(true, "Perfil sincronizado", "Estatísticas atualizadas com sucesso.", user);
     }
 
     private SyncOutcome syncViaHenrikDev(User user, String name, String tag) throws Exception {
@@ -370,14 +370,14 @@ public class TrackerIntegrationService {
             }
         }
 
-        user.setTrackerSource("Valorant API (HenrikDev)");
+        user.setTrackerSource("Perfil Valorant");
         user.setTrackerSyncedAt(Instant.now());
         user = userRepo.save(user);
 
         return new SyncOutcome(
             true,
-            "Valorant API (HenrikDev)",
-            "Perfil e partidas reais sincronizados (" + totalGames + " partidas competitivas recentes).",
+            "Perfil Valorant",
+            "Perfil e partidas reais atualizados (" + totalGames + " partidas competitivas recentes).",
             user
         );
     }

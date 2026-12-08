@@ -103,7 +103,7 @@ public class ModerationController {
         if (!Boolean.TRUE.equals(moderator.getIsModerator())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Apenas moderadores autorizados podem julgar denúncias (DP07)."
+                "Apenas moderadores autorizados podem analisar denúncias."
             );
         }
         String status = body.get("status") != null ? String.valueOf(body.get("status")) : "";

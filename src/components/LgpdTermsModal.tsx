@@ -13,7 +13,7 @@ export const LgpdTermsModal: React.FC<LgpdTermsModalProps> = ({ onClose }) => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
             <h2 className="font-display font-bold text-[15px] uppercase tracking-[0.04em] text-white">
-              Termos de Uso e Privacidade • LGPD (NF05)
+              Termos de Uso e Política de Privacidade
             </h2>
           </div>
           <button
@@ -27,20 +27,20 @@ export const LgpdTermsModal: React.FC<LgpdTermsModalProps> = ({ onClose }) => {
 
         <div className="p-5 space-y-3 text-[12px] text-[#B8C7D6] max-h-[70vh] overflow-y-auto custom-scroll leading-relaxed">
           <p>
-            Em conformidade com a <strong>Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 – LGPD)</strong>, o <strong>Tryhard Hub</strong> trata seus dados estritamente para viabilizar a busca por parceiros compatíveis e a formação de grupos em jogos competitivos.
+            O <strong>Tryhard Hub</strong> usa suas informações apenas para conectar você a jogadores compatíveis e organizar grupos nas suas partidas.
           </p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>Dados coletados:</strong> nome de exibição, e-mail, senha criptografada (BCrypt), preferências de jogo, objetivos, horários, frequência, Riot ID e Discord (quando vinculados).
+              <strong>Dados da conta:</strong> nome de exibição, e-mail, senha protegida, preferências de jogo, objetivos, horários, frequência, Riot ID e Discord (quando vinculados).
             </li>
             <li>
-              <strong>Privacidade de contato:</strong> seu e-mail nunca é exposto a outros jogadores. Você pode ocultar seu usuário do Discord a qualquer momento em <em>Editar Perfil &amp; LGPD</em>.
+              <strong>Privacidade de contato:</strong> seu e-mail nunca é mostrado para outros jogadores. Você pode ocultar seu usuário do Discord a qualquer momento em <em>Editar perfil e privacidade</em>.
             </li>
             <li>
-              <strong>Integrações externas:</strong> dados públicos de desempenho são consultados apenas mediante solicitação ou vinculação voluntária (Tracker.gg / HenrikDev / Discord OAuth2).
+              <strong>Integrações externas:</strong> estatísticas públicas de jogo são consultadas apenas quando você solicita atualização ou vincula sua conta do Discord ou da Riot.
             </li>
             <li>
-              <strong>Direitos do titular (Art. 18):</strong> dentro de <em>Editar Perfil &amp; Preferências</em>, você pode <strong>exportar todos os seus dados em JSON</strong> ou solicitar a <strong>exclusão definitiva da sua conta</strong> e de todo histórico vinculado.
+              <strong>Controle dos seus dados:</strong> em <em>Editar perfil e privacidade</em>, você pode <strong>baixar uma cópia dos seus dados</strong> ou solicitar a <strong>exclusão definitiva da sua conta</strong> e de todo histórico vinculado.
             </li>
           </ul>
           <div className="pt-2 flex justify-end">

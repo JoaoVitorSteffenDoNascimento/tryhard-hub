@@ -90,14 +90,14 @@ public class DiscordBotService {
         if (!isConfigured()) {
             resp.put("created", false);
             resp.put("voiceInviteUrl", group.getCustomDiscordUrl() != null ? group.getCustomDiscordUrl() : group.getVoiceInviteUrl());
-            resp.put("message", "Bot do Discord ainda não configurado no servidor. Use a Sala Interna WebRTC ou cole um link do seu Discord.");
+            resp.put("message", "Bot do Discord indisponível no momento. Use a Sala no Navegador ou cole o convite do seu servidor.");
             return resp;
         }
 
         String guildId = resolveGuildId();
         if (guildId == null || guildId.isBlank()) {
             resp.put("created", false);
-            resp.put("message", "Bot conectado, mas ainda não está em nenhum servidor Discord (ou DISCORD_GUILD_ID vazio).");
+            resp.put("message", "Bot conectado, mas ainda não entrou no servidor do Discord.");
             return resp;
         }
 

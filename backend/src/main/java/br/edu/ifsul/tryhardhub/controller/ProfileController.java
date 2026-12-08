@@ -219,8 +219,8 @@ public class ProfileController {
 
             for (User target : targets.values()) {
                 int compat = compatibilityService.calculateCompatibility(target, u);
-                String msg = "Parceiro compatível ONLINE (F10): " + u.getDisplayName()
-                        + " (" + u.getRankTier() + " • " + compat + "% KNN) está disponível para jogar!";
+                String msg = u.getDisplayName()
+                        + " (" + u.getRankTier() + " • " + compat + "% compatível) está online para jogar!";
                 AvailabilityNotification notif = new AvailabilityNotification();
                 notif.setUser(target);
                 notif.setType("partner_online");

@@ -32,7 +32,7 @@ public class UserMapper {
         dto.put("riotVerifiedAt", u.getRiotVerifiedAt() != null ? u.getRiotVerifiedAt().toString() : null);
         boolean showDiscord = includePrivate || Boolean.TRUE.equals(u.getPrivacyShowDiscord());
         dto.put("discordConnected", u.getDiscordId() != null && !u.getDiscordId().isBlank());
-        dto.put("discordHandle", showDiscord ? u.getDiscordHandle() : "Oculto (LGPD)");
+        dto.put("discordHandle", showDiscord ? u.getDiscordHandle() : "Oculto pelo jogador");
         dto.put("discordAvatarUrl", u.getDiscordAvatarUrl());
         dto.put("game", u.getGame());
         List<String> games = readList(u.getGamesJson(), new TypeReference<List<String>>() {});

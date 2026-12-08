@@ -64,7 +64,7 @@ export const RiotVerifyModal: React.FC<RiotVerifyModalProps> = ({
       if (res.configured && res.url) {
         window.location.href = res.url;
       } else {
-        setError(res.error || 'Discord OAuth2 não configurado.');
+        setError(res.error || 'Conexão com o Discord indisponível no momento.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao conectar Discord');
@@ -145,7 +145,7 @@ export const RiotVerifyModal: React.FC<RiotVerifyModalProps> = ({
                   onClick={handleDiscordConnections}
                   className="w-full h-9 rounded bg-[#5865F2] hover:bg-[#6673F5] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer"
                 >
-                  VERIFICAR VIA DISCORD CONNECTIONS
+                  VERIFICAR PELO DISCORD
                 </button>
               </div>
             </>

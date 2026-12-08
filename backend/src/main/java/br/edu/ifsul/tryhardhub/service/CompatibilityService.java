@@ -252,7 +252,7 @@ public class CompatibilityService {
         }
 
         if (a[17] == b[17]) {
-            reasons.add("Mesmo modo: " + labelPartyMode(candidate.getPartyMode()) + " (F02)");
+            reasons.add("Mesmo formato: " + labelPartyMode(candidate.getPartyMode()));
         }
 
         if (Math.abs(a[20] - b[20]) < 0.01) {

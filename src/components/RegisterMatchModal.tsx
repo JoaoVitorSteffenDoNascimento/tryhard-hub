@@ -85,7 +85,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
         rrDelta: Number(rrDelta),
       });
       setMatchState('ENCERRADA');
-      setFeedback('Partida encerrada e registrada com sucesso (F07)!');
+      setFeedback('Partida encerrada e salva no histórico!');
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao encerrar partida');
@@ -123,7 +123,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
       <div className="w-full max-w-[520px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
           <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-            {initialMatch ? `Detalhes da Partida (${initialMatch.score})` : `Registrar Partida (${selectedGame} • F07)`}
+            {initialMatch ? `Detalhes da Partida (${initialMatch.score})` : `Registrar Partida (${selectedGame})`}
           </h2>
           <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
@@ -194,7 +194,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
 
               <div>
                 <div className="text-[11px] font-display font-bold uppercase text-[#9FB2C5] mb-2">
-                  Participantes da Partida (Avaliação F05 — 1 por partida)
+                  Participantes da Partida (1 avaliação por jogador)
                 </div>
                 {initialMatch.teammates.length === 0 ? (
                   <div className="rounded bg-[#121D29] border border-[#223548] p-3 text-[#8EA3B7]">
@@ -304,7 +304,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
             <form onSubmit={handleCreateMatch} className="space-y-3">
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Status (F07)</label>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Status</label>
                   <select
                     value={matchState}
                     onChange={(e) => setMatchState(e.target.value as 'ENCERRADA' | 'EM_ANDAMENTO')}
@@ -361,7 +361,7 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
 
               <div>
                 <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1.5">
-                  Participantes Reais da Partida (opcional)
+                  Quem jogou com você (opcional)
                 </label>
                 {availableTeammates.length === 0 ? (
                   <div className="rounded bg-[#121D29] border border-[#223548] p-2.5 text-[11px] text-[#7F94A8]">

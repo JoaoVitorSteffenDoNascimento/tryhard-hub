@@ -53,8 +53,8 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpd
             <ShieldAlert className="w-4 h-4 text-[#FBBF24]" />
             <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
               {isModerator
-                ? 'Painel de Moderação • Fila Completa (DP07 / SLA 48h)'
-                : 'Minhas Denúncias Enviadas (F06 / SLA 48h)'}
+                ? 'Moderação • Denúncias'
+                : 'Minhas Denúncias'}
             </h2>
           </div>
           <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
@@ -71,7 +71,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpd
 
           {!isModerator && !loading && (
             <div className="px-3 py-2 rounded bg-[#121D29] border border-[#24394E] text-[11px] text-[#9EB2C5]">
-              Apenas moderadores autorizados podem julgar denúncias. Aqui você acompanha o andamento das suas denúncias dentro do prazo de 48 horas (NF04).
+              Apenas moderadores podem analisar denúncias. Aqui você acompanha o andamento das suas denúncias, com retorno em até 48 horas.
             </div>
           )}
 
@@ -107,7 +107,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpd
                 <p className="text-[#8DA2B6] mb-2">{r.description}</p>
                 <div className="text-[11px] text-[#788D9F] flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Responsável: {r.assigned_moderator} • Prazo 48h:{' '}
+                    Responsável: {r.assigned_moderator} • Prazo de análise:{' '}
                     {new Date(r.deadline_at).toLocaleString('pt-BR')}
                   </span>
                   {isModerator && r.status === 'PENDENTE' && (

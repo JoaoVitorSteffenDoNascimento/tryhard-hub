@@ -87,12 +87,12 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
         <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
           <div>
             <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-              Comunicação por Voz • {group.name} (F08)
+              Sala de Voz • {group.name}
             </h2>
             <p className="text-[11px] text-[#2DD4A0]">
               {group.voiceChannelName
                 ? `Canal ativo no Discord: ${group.voiceChannelName}`
-                : 'Bot Tryhard Hub + Sala WebRTC interna integrada'}
+                : 'Bot Tryhard Hub no Discord ou sala de voz direto no navegador'}
             </p>
           </div>
           <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
@@ -123,7 +123,7 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
             }`}
           >
             <Mic className="w-3.5 h-3.5" />
-            <span>Sala Interna WebRTC (F08)</span>
+            <span>Sala no Navegador</span>
           </button>
         </div>
 
@@ -223,7 +223,7 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
                         <div className="min-w-0">
                           <div className="text-[12px] font-semibold text-white truncate">{m.user.displayName}</div>
                           <div className="text-[10px] text-[#889CB0]">
-                            {m.roleLabel} {m.user.discordConnected ? '• Discord OK' : '• Sem Discord OAuth'}
+                            {m.roleLabel} {m.user.discordConnected ? '• Discord conectado' : '• Discord não vinculado'}
                           </div>
                         </div>
                       </div>
@@ -252,7 +252,7 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
           ) : (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-[11px] text-[#9FB2C5]">
-                <span>Sala interna criptografada WebRTC vinculada ao grupo (alternativa sem Discord)</span>
+                <span>Sala de voz privada do grupo direto no navegador (alternativa sem Discord)</span>
                 <a
                   href={jitsiUrl}
                   target="_blank"

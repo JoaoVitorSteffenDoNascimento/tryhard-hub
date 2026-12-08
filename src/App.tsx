@@ -11,7 +11,6 @@ import type {
   UserProfile,
 } from './types';
 import { TopNavbar } from './components/TopNavbar';
-import { Footer } from './components/Footer';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { LobbyPage } from './pages/LobbyPage';
@@ -207,7 +206,7 @@ export const App: React.FC = () => {
     es.addEventListener('invite_received', (ev) => {
       try {
         const d = JSON.parse((ev as MessageEvent).data);
-        showToast(`Novo convite de ${d.inviterName} para ${d.groupName} (${d.compatibility}% KNN)!`);
+        showToast(`Novo convite de ${d.inviterName} para ${d.groupName} (${d.compatibility}% compatível)!`);
       } catch {
         showToast('Você recebeu um novo convite de grupo!');
       }
@@ -224,7 +223,7 @@ export const App: React.FC = () => {
     es.addEventListener('partner_online', (ev) => {
       try {
         const d = JSON.parse((ev as MessageEvent).data);
-        showToast(`${d.displayName} (${d.compatibility}% KNN) ficou ONLINE para jogar!`);
+        showToast(`${d.displayName} (${d.compatibility}% compatível) ficou online para jogar!`);
       } catch {
         showToast('Um parceiro compatível ficou ONLINE!');
       }
@@ -274,7 +273,7 @@ export const App: React.FC = () => {
     const res = await api.searchPlayers({ game: selectedGame, ...nextFilters });
     setPlayers(res.players);
     setTotalOnline(res.totalOnline);
-    showToast(`${res.players.length} parceiros compatíveis (KNN) encontrados.`);
+    showToast(`${res.players.length} jogadores compatíveis encontrados.`);
   }
 
   async function handleClearFilters() {
@@ -335,15 +334,15 @@ export const App: React.FC = () => {
       if (res.invitesSent > 0) {
         if (res.voiceRoom && res.voiceRoom.created) {
           showToast(
-            `KNN encontrou ${res.invitesSent} parceiro(s) e o Bot já criou o canal de voz no Discord!`
+            `Encontramos ${res.invitesSent} parceiro(s) e o Bot já criou o canal de voz no Discord!`
           );
         } else {
           showToast(
-            `KNN encontrou ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro' : 'parceiros'} compatíveis e enviou convites!`
+            `Encontramos ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro compatível' : 'parceiros compatíveis'} e enviamos os convites!`
           );
         }
       } else {
-        showToast('Você entrou na fila KNN. Aguardando parceiros compatíveis em tempo real...');
+        showToast('Você entrou na fila. Aguardando parceiros compatíveis...');
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Erro ao iniciar matchmaking.');
@@ -483,7 +482,7 @@ export const App: React.FC = () => {
         <div className="w-full bg-[#122638] border-b border-[#2DD4A0]/40 px-5 py-2 flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <span className="text-[#E6F2EE]">
             <strong>{invites[0].inviterName}</strong> convidou você para o grupo{' '}
-            <strong>{invites[0].groupName}</strong> (Sinergia KNN: {invites[0].compatibilityScore}%)
+            <strong>{invites[0].groupName}</strong> (Compatibilidade: {invites[0].compatibilityScore}%)
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -539,7 +538,7 @@ export const App: React.FC = () => {
           onSubmitFeedback={async (rating, comment) => {
             const summary = await api.submitFeedback(rating, comment);
             setFeedbackSummary(summary);
-            showToast('Avaliação das sugestões KNN salva (NF01)!');
+            showToast('Obrigado pelo seu feedback!');
           }}
           onApplyFilters={handleApplyFilters}
           onClearFilters={handleClearFilters}
@@ -576,8 +575,6 @@ export const App: React.FC = () => {
         />
       )}
 
-      <Footer />
-
       {inspectedPlayer && (
         <PlayerProfileModal
           player={inspectedPlayer}
@@ -609,7 +606,7 @@ export const App: React.FC = () => {
             setToken(null);
             setUser(null);
             navigate('login');
-            showToast('Sua conta e todos os dados foram excluídos permanentemente (LGPD).');
+            showToast('Sua conta e todos os seus dados foram excluídos permanentemente.');
           }}
         />
       )}
