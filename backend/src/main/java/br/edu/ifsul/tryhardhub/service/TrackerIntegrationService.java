@@ -208,22 +208,32 @@ public class TrackerIntegrationService {
         String region = accData.get("region") != null ? String.valueOf(accData.get("region")) : defaultRegion;
         String puuid = accData.get("puuid") != null ? String.valueOf(accData.get("puuid")) : null;
 
-        // 2. MMR -> elo real atual
-        Map<String, Object> mmrResp = getHenrikJson("https://api.henrikdev.xyz/valorant/v2/mmr/" + region + "/" + encName + "/" + encTag);
-        Map<String, Object> mmrData = castMap((Map<?, ?>) mmrResp.get("data"));
-        Map<String, Object> currentData = mmrData.get("current_data") instanceof Map<?, ?> m ? castMap(m) : Map.of();
-        String tierEn = str(currentData.get("currenttierpatched"));
-        if (!tierEn.isBlank() && !tierEn.equalsIgnoreCase("Unrated")) {
-            String ptRank = translateRankToPt(tierEn);
-            user.setRankTier(ptRank);
-            user.setRankScore(compatibilityService.rankTierToScore(ptRank));
+        // 2. MMR -> elo real atual (resiliente caso não tenha ranqueada na temporada atual)
+        try {
+            Map<String, Object> mmrResp = getHenrikJson("https://api.henrikdev.xyz/valorant/v2/mmr/" + region + "/" + encName + "/" + encTag);
+            Map<String, Object> mmrData = mmrResp.get("data") instanceof Map<?, ?> m ? castMap(m) : Map.of();
+            Map<String, Object> currentData = mmrData.get("current_data") instanceof Map<?, ?> m ? castMap(m) : Map.of();
+            String tierEn = str(currentData.get("currenttierpatched"));
+            if (!tierEn.isBlank() && !tierEn.equalsIgnoreCase("Unrated")) {
+                String ptRank = translateRankToPt(tierEn);
+                user.setRankTier(ptRank);
+                user.setRankScore(compatibilityService.rankTierToScore(ptRank));
+            }
+        } catch (Exception ex) {
+            log.info("MMR indisponível para {} ({}), mantendo elo atual: {}", name + "#" + tag, region, ex.getMessage());
         }
 
-        // 3. Últimas partidas competitivas reais
+        // 3. Últimas partidas competitivas reais (fallback para partidas gerais se não houver competitivas recentes)
         Map<String, Object> matchesResp = getHenrikJson(
             "https://api.henrikdev.xyz/valorant/v3/matches/" + region + "/" + encName + "/" + encTag + "?mode=competitive&size=10"
         );
         List<?> rawMatches = matchesResp.get("data") instanceof List<?> l ? l : List.of();
+        if (rawMatches.isEmpty()) {
+            matchesResp = getHenrikJson(
+                "https://api.henrikdev.xyz/valorant/v3/matches/" + region + "/" + encName + "/" + encTag + "?size=10"
+            );
+            rawMatches = matchesResp.get("data") instanceof List<?> l2 ? l2 : List.of();
+        }
 
         int totalKills = 0, totalDeaths = 0, totalDamage = 0, totalRounds = 0;
         int totalHead = 0, totalShots = 0, wins = 0, losses = 0;
@@ -382,7 +392,9 @@ public class TrackerIntegrationService {
 
     private String normalizeAgentSlug(String raw) {
         if (raw == null || raw.isBlank()) return "omen";
-        return raw.toLowerCase().replaceAll("[^a-z0-9]", "");
+        String clean = raw.toLowerCase().replaceAll("[^a-z0-9]", "");
+        if ("kayo".equals(clean) || raw.toLowerCase().contains("kay/o")) return "kayo";
+        return clean;
     }
 
     @SuppressWarnings("unchecked")
