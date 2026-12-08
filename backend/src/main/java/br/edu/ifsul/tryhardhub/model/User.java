@@ -159,6 +159,18 @@ public class User {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "play_frequency", length = 40)
+    private String playFrequency = "3 a 5x por semana";
+
+    @Column(name = "games_json", columnDefinition = "TEXT")
+    private String gamesJson = "[\"VALORANT\"]";
+
+    @Column(name = "is_moderator")
+    private Boolean isModerator = false;
+
+    @Column(name = "restricted_until")
+    private Instant restrictedUntil;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getDisplayName() { return displayName; }
@@ -253,4 +265,12 @@ public class User {
     public void setLastActiveAt(Instant lastActiveAt) { this.lastActiveAt = lastActiveAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getPlayFrequency() { return playFrequency != null ? playFrequency : "3 a 5x por semana"; }
+    public void setPlayFrequency(String playFrequency) { this.playFrequency = playFrequency; }
+    public String getGamesJson() { return gamesJson; }
+    public void setGamesJson(String gamesJson) { this.gamesJson = gamesJson; }
+    public Boolean getIsModerator() { return Boolean.TRUE.equals(isModerator); }
+    public void setIsModerator(Boolean isModerator) { this.isModerator = isModerator; }
+    public Instant getRestrictedUntil() { return restrictedUntil; }
+    public void setRestrictedUntil(Instant restrictedUntil) { this.restrictedUntil = restrictedUntil; }
 }

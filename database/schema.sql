@@ -47,7 +47,11 @@ CREATE TABLE IF NOT EXISTS users (
   reputation_tags_json TEXT NOT NULL DEFAULT '[]',
   penalty_points NUMERIC(3,2) NOT NULL DEFAULT 0.00,
   last_active_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  play_frequency VARCHAR(40) DEFAULT '3 a 5x por semana',
+  games_json TEXT DEFAULT '["VALORANT"]',
+  is_moderator BOOLEAN DEFAULT FALSE,
+  restricted_until TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_search_attrs
@@ -56,7 +60,8 @@ CREATE INDEX IF NOT EXISTS idx_users_search_attrs
 CREATE TABLE IF NOT EXISTS sessions (
   token VARCHAR(96) PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS groups_fixed (
@@ -73,7 +78,13 @@ CREATE TABLE IF NOT EXISTS groups_fixed (
   filter_convivencia VARCHAR(80) NOT NULL DEFAULT 'Tranquilo • Boa Com.',
   filter_schedule VARCHAR(60) NOT NULL DEFAULT 'Noite (19h – 23h)',
   filter_min_compat INTEGER NOT NULL DEFAULT 80,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  voice_channel_id VARCHAR(64),
+  voice_channel_name VARCHAR(100),
+  voice_invite_url TEXT,
+  voice_created_at TIMESTAMP,
+  voice_expires_at TIMESTAMP,
+  custom_discord_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS group_members (
@@ -118,7 +129,9 @@ CREATE TABLE IF NOT EXISTS matches (
   agent VARCHAR(40) NOT NULL,
   rr_delta INTEGER NOT NULL DEFAULT 0,
   played_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  teammates_json TEXT NOT NULL DEFAULT '[]'
+  teammates_json TEXT NOT NULL DEFAULT '[]',
+  status VARCHAR(20) DEFAULT 'ENCERRADA',
+  ended_at TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS reviews (
@@ -153,5 +166,13 @@ CREATE TABLE IF NOT EXISTS notifications (
   message TEXT NOT NULL,
   related_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS platform_feedback (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

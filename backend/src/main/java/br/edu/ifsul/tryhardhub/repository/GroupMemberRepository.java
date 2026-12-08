@@ -12,4 +12,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
     void deleteByGroupIdAndUserId(Long groupId, Long userId);
     void deleteByGroupIdAndSlotIndexGreaterThan(Long groupId, Integer slotIndex);
+    void deleteByUserId(Long userId);
+    void deleteByGroupOwnerId(Long ownerId);
 }

@@ -51,6 +51,24 @@ public class FixedGroup {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "voice_channel_id", length = 64)
+    private String voiceChannelId;
+
+    @Column(name = "voice_channel_name", length = 100)
+    private String voiceChannelName;
+
+    @Column(name = "voice_invite_url", columnDefinition = "TEXT")
+    private String voiceInviteUrl;
+
+    @Column(name = "voice_created_at")
+    private Instant voiceCreatedAt;
+
+    @Column(name = "voice_expires_at")
+    private Instant voiceExpiresAt;
+
+    @Column(name = "custom_discord_url", columnDefinition = "TEXT")
+    private String customDiscordUrl;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
@@ -79,4 +97,16 @@ public class FixedGroup {
     public void setFilterMinCompat(Integer filterMinCompat) { this.filterMinCompat = filterMinCompat; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getVoiceChannelId() { return voiceChannelId; }
+    public void setVoiceChannelId(String voiceChannelId) { this.voiceChannelId = voiceChannelId; }
+    public String getVoiceChannelName() { return voiceChannelName; }
+    public void setVoiceChannelName(String voiceChannelName) { this.voiceChannelName = voiceChannelName; }
+    public String getVoiceInviteUrl() { return voiceInviteUrl; }
+    public void setVoiceInviteUrl(String voiceInviteUrl) { this.voiceInviteUrl = voiceInviteUrl; }
+    public Instant getVoiceCreatedAt() { return voiceCreatedAt; }
+    public void setVoiceCreatedAt(Instant voiceCreatedAt) { this.voiceCreatedAt = voiceCreatedAt; }
+    public Instant getVoiceExpiresAt() { return voiceExpiresAt; }
+    public void setVoiceExpiresAt(Instant voiceExpiresAt) { this.voiceExpiresAt = voiceExpiresAt; }
+    public String getCustomDiscordUrl() { return customDiscordUrl; }
+    public void setCustomDiscordUrl(String customDiscordUrl) { this.customDiscordUrl = customDiscordUrl; }
 }

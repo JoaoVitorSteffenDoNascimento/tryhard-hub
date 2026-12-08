@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface MatchHistoryRepository extends JpaRepository<MatchHistory, Long> {
     List<MatchHistory> findTop12ByUserIdOrderByIdDesc(Long userId);
+    void deleteByUserId(Long userId);
 }

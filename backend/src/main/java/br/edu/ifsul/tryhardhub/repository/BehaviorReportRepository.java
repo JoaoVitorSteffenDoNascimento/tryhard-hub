@@ -7,4 +7,7 @@ import java.util.List;
 
 public interface BehaviorReportRepository extends JpaRepository<BehaviorReport, Long> {
     List<BehaviorReport> findAllByOrderByIdDesc();
+    List<BehaviorReport> findByReporterIdOrderByIdDesc(Long reporterId);
+    void deleteByReporterId(Long reporterId);
+    void deleteByTargetUserId(Long targetUserId);
 }

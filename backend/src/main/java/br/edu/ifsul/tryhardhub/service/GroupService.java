@@ -1,12 +1,15 @@
 package br.edu.ifsul.tryhardhub.service;
 
 import br.edu.ifsul.tryhardhub.model.FixedGroup;
+import br.edu.ifsul.tryhardhub.model.GroupInvite;
 import br.edu.ifsul.tryhardhub.model.GroupMember;
 import br.edu.ifsul.tryhardhub.model.User;
 import br.edu.ifsul.tryhardhub.repository.FixedGroupRepository;
+import br.edu.ifsul.tryhardhub.repository.GroupInviteRepository;
 import br.edu.ifsul.tryhardhub.repository.GroupMemberRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -14,17 +17,20 @@ public class GroupService {
 
     private final FixedGroupRepository groupRepo;
     private final GroupMemberRepository memberRepo;
+    private final GroupInviteRepository inviteRepo;
     private final CompatibilityService compatibilityService;
     private final UserMapper userMapper;
 
     public GroupService(
             FixedGroupRepository groupRepo,
             GroupMemberRepository memberRepo,
+            GroupInviteRepository inviteRepo,
             CompatibilityService compatibilityService,
             UserMapper userMapper
     ) {
         this.groupRepo = groupRepo;
         this.memberRepo = memberRepo;
+        this.inviteRepo = inviteRepo;
         this.compatibilityService = compatibilityService;
         this.userMapper = userMapper;
     }
@@ -76,6 +82,22 @@ public class GroupService {
             filters.put("schedule", g.getFilterSchedule());
             filters.put("minCompat", g.getFilterMinCompat());
 
+            List<Map<String, Object>> pendingInvites = new ArrayList<>();
+            for (GroupInvite inv : inviteRepo.findByGroupIdAndStatusOrderByIdDesc(g.getId(), "PENDING")) {
+                Map<String, Object> pInv = new LinkedHashMap<>();
+                pInv.put("inviteId", inv.getId());
+                pInv.put("userId", inv.getInvitee().getId());
+                pInv.put("displayName", inv.getInvitee().getDisplayName());
+                pInv.put("rankTier", inv.getInvitee().getRankTier());
+                pInv.put("compatibilityScore", inv.getCompatibilityScore());
+                pInv.put("createdAt", inv.getCreatedAt().toString());
+                pendingInvites.add(pInv);
+            }
+
+            boolean voiceActive = g.getVoiceChannelId() != null
+                    && g.getVoiceExpiresAt() != null
+                    && g.getVoiceExpiresAt().isAfter(Instant.now());
+
             Map<String, Object> gDto = new LinkedHashMap<>();
             gDto.put("id", g.getId());
             gDto.put("name", g.getName());
@@ -87,6 +109,13 @@ public class GroupService {
             gDto.put("isActive", Boolean.TRUE.equals(g.getIsActive()));
             gDto.put("filters", filters);
             gDto.put("members", members);
+            gDto.put("pendingInvites", pendingInvites);
+            gDto.put("voiceChannelId", voiceActive ? g.getVoiceChannelId() : null);
+            gDto.put("voiceChannelName", voiceActive ? g.getVoiceChannelName() : null);
+            gDto.put("voiceInviteUrl", voiceActive ? g.getVoiceInviteUrl() : null);
+            gDto.put("voiceExpiresAt", voiceActive ? g.getVoiceExpiresAt().toString() : null);
+            gDto.put("customDiscordUrl", g.getCustomDiscordUrl());
+            gDto.put("jitsiUrl", "https://meet.jit.si/TryhardHub-Squad-" + g.getId());
             result.add(gDto);
         }
 

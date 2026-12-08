@@ -1,10 +1,12 @@
 /// <reference types="vite/client" />
 import type {
   AvailabilityNotification,
+  FeedbackSummary,
   FixedGroup,
   GameCode,
   GroupInviteItem,
   MatchRecord,
+  PartnerReviewItem,
   ReportRecord,
   UserProfile,
 } from '../types';
@@ -65,6 +67,7 @@ export const api = {
   getIntegrationStatus: () =>
     request<{
       discordConfigured: boolean;
+      discordBotConfigured?: boolean;
       parseBotConfigured: boolean;
       henrikDevConfigured: boolean;
       publicUrl: string;
@@ -89,9 +92,12 @@ export const api = {
     riotId?: string;
     discordHandle?: string;
     game?: GameCode;
+    games?: GameCode[];
     rankTier?: string;
+    roleName?: string;
     objective?: string;
     schedule?: string;
+    playFrequency?: string;
     partyMode?: 'solo' | 'duo' | 'grupo';
     commDiscord?: boolean;
     commMic?: boolean;
@@ -114,10 +120,14 @@ export const api = {
     }),
 
   toggleAvailability: (available: boolean) =>
-    request<{ user: UserProfile }>('/profile/availability', {
+    request<{ user: UserProfile; notifiedPartners?: number }>('/profile/availability', {
       method: 'PATCH',
       body: JSON.stringify({ available }),
     }),
+
+  exportProfile: () => request<Record<string, unknown>>('/profile/export'),
+
+  deleteAccount: () => request<{ deleted: boolean }>('/profile', { method: 'DELETE' }),
 
   syncTracker: () =>
     request<{
@@ -157,6 +167,7 @@ export const api = {
     eloRange?: string;
     schedule?: string;
     partyMode?: string;
+    playFrequency?: string;
     discord?: boolean;
     mic?: boolean;
     calm?: boolean;
@@ -169,6 +180,7 @@ export const api = {
     if (params.eloRange) qs.set('eloRange', params.eloRange);
     if (params.schedule) qs.set('schedule', params.schedule);
     if (params.partyMode && params.partyMode !== 'todos') qs.set('partyMode', params.partyMode);
+    if (params.playFrequency && params.playFrequency !== 'Todos') qs.set('playFrequency', params.playFrequency);
     if (params.discord) qs.set('discord', 'true');
     if (params.mic) qs.set('mic', 'true');
     if (params.calm) qs.set('calm', 'true');
@@ -229,13 +241,34 @@ export const api = {
   getInvites: () => request<{ invites: GroupInviteItem[] }>('/invites'),
 
   acceptInvite: (inviteId: number) =>
-    request<{ accepted: boolean; groups: FixedGroup[] }>(`/invites/${inviteId}/accept`, {
-      method: 'POST',
-    }),
+    request<{ accepted: boolean; groups: FixedGroup[]; voiceRoom?: Record<string, unknown> | null }>(
+      `/invites/${inviteId}/accept`,
+      { method: 'POST' }
+    ),
 
   declineInvite: (inviteId: number) =>
     request<{ declined: boolean }>(`/invites/${inviteId}/decline`, {
       method: 'POST',
+    }),
+
+  provisionVoiceRoom: (groupId: number, customDiscordUrl?: string) =>
+    request<{
+      created: boolean;
+      botConfigured?: boolean;
+      voiceChannelName?: string;
+      voiceInviteUrl?: string;
+      jitsiUrl?: string;
+      movedCount?: number;
+      message?: string;
+      groups: FixedGroup[];
+    }>(`/groups/${groupId}/voice-room`, {
+      method: 'POST',
+      body: JSON.stringify(customDiscordUrl !== undefined ? { customDiscordUrl } : {}),
+    }),
+
+  closeVoiceRoom: (groupId: number) =>
+    request<{ closed: boolean; groups: FixedGroup[] }>(`/groups/${groupId}/voice-room`, {
+      method: 'DELETE',
     }),
 
   getMatchmakingStatus: () =>
@@ -250,6 +283,7 @@ export const api = {
       k: number;
       queueCount: number;
       invitesSent: number;
+      voiceRoom?: Record<string, unknown> | null;
       matchesFound: Array<{
         userId: number;
         displayName: string;
@@ -273,11 +307,33 @@ export const api = {
     score: string;
     agent: string;
     rrDelta: number;
+    status?: 'EM_ANDAMENTO' | 'ENCERRADA';
+    game?: GameCode;
     teammates: Array<{ id: number; name: string; agent: string }>;
   }) =>
-    request<{ id: number }>('/matches', {
+    request<{ id: number; status: string }>('/matches', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  finishMatch: (
+    matchId: number,
+    payload: { result?: 'VITÓRIA' | 'DERROTA'; score?: string; rrDelta?: number }
+  ) =>
+    request<{ ok: boolean; status: string; endedAt: string }>(`/matches/${matchId}/finish`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  getUserReviews: (userId: number) =>
+    request<{ reviews: PartnerReviewItem[] }>(`/users/${userId}/reviews`),
+
+  getFeedbackSummary: () => request<FeedbackSummary>('/feedback/summary'),
+
+  submitFeedback: (rating: number, comment?: string) =>
+    request<FeedbackSummary>('/feedback', {
+      method: 'POST',
+      body: JSON.stringify({ rating, comment }),
     }),
 
   submitReview: (payload: {
@@ -292,7 +348,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getReports: () => request<{ reports: ReportRecord[] }>('/reports'),
+  getReports: () => request<{ reports: ReportRecord[]; isModerator?: boolean }>('/reports'),
 
   createReport: (payload: { targetUserId: number; reason: string; description: string }) =>
     request<{ id: number; deadlineAt: string }>('/reports', {
@@ -300,10 +356,14 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  resolveReport: (reportId: number, status: 'PROCEDENTE' | 'ARQUIVADA') =>
+  resolveReport: (
+    reportId: number,
+    status: 'PROCEDENTE' | 'ARQUIVADA',
+    restrictHours?: number
+  ) =>
     request<{ ok: boolean }>(`/reports/${reportId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, restrictHours }),
     }),
 
   getNotifications: () =>

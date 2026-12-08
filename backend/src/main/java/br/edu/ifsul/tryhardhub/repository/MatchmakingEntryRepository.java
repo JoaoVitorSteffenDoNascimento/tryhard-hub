@@ -11,4 +11,6 @@ public interface MatchmakingEntryRepository extends JpaRepository<MatchmakingEnt
     List<MatchmakingEntry> findByGameIgnoreCaseAndStatusAndUserIdNotOrderByEnteredAtAsc(String game, String status, Long userId);
     long countByStatus(String status);
     void deleteByUserIdAndStatus(Long userId, String status);
+    void deleteByUserId(Long userId);
+    void deleteByGroupOwnerId(Long ownerId);
 }

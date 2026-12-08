@@ -36,6 +36,12 @@ public class MatchHistory {
     @Column(name = "teammates_json", nullable = false, columnDefinition = "TEXT")
     private String teammatesJson = "[]";
 
+    @Column(length = 20)
+    private String status = "ENCERRADA";
+
+    @Column(name = "ended_at")
+    private Instant endedAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public User getUser() { return user; }
@@ -54,4 +60,8 @@ public class MatchHistory {
     public void setPlayedAt(Instant playedAt) { this.playedAt = playedAt; }
     public String getTeammatesJson() { return teammatesJson; }
     public void setTeammatesJson(String teammatesJson) { this.teammatesJson = teammatesJson; }
+    public String getStatus() { return status != null ? status : "ENCERRADA"; }
+    public void setStatus(String status) { this.status = status; }
+    public Instant getEndedAt() { return endedAt; }
+    public void setEndedAt(Instant endedAt) { this.endedAt = endedAt; }
 }

@@ -25,8 +25,8 @@ public class CompatibilityService {
         "Radiante"
     );
 
-    // Pesos das 20 dimensões do vetor KNN alinhados aos requisitos do documento (DP04 / F02 / F03 / NF02):
-    // Objetivos (5.2) + Convivência (4.4) + Comunicação (2.8) + Classificação/Perf (3.8) + Horário (2.4) + Modo F02 (1.6) + Reputação (1.5) + Confiabilidade (0.5)
+    // Pesos das 21 dimensões do vetor KNN alinhados aos requisitos do documento (DP04 / F02 / F03 / F04 / NF02):
+    // Objetivos (5.2) + Convivência (4.4) + Comunicação (2.8) + Classificação/Perf (3.8) + Horário & Frequência (3.4) + Modo F02 (1.6) + Reputação (1.5) + Confiabilidade (0.5)
     private static final double[] WEIGHTS = {
         1.5, // 0: objRankClimb
         1.3, // 1: objImprove
@@ -47,7 +47,8 @@ public class CompatibilityService {
         0.6, // 16: schedule Madrugada
         1.6, // 17: partyModeNorm (F02: solo/duo/grupo)
         1.5, // 18: reputationNorm (DP06)
-        0.5  // 19: verifiedNorm
+        0.5, // 19: verifiedNorm
+        1.0  // 20: playFrequencyNorm (F04)
     };
 
     public record KnnMatchResult(
@@ -66,12 +67,12 @@ public class CompatibilityService {
         String lower = Normalizer.normalize(tier, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .toLowerCase();
-        if (lower.contains("radiante") || lower.contains("radiant")) return 27;
-        if (lower.contains("imortal") || lower.contains("immortal")) return 25;
-        if (lower.contains("ascendente") || lower.contains("ascendant")) return 21;
-        if (lower.contains("diamante") || lower.contains("diamond")) return 19;
-        if (lower.contains("platina") || lower.contains("platinum")) return 16;
-        if (lower.contains("ouro") || lower.contains("gold")) return 13;
+        if (lower.contains("radiante") || lower.contains("radiant") || lower.contains("global") || lower.contains("desafiante") || lower.contains("challenger")) return 27;
+        if (lower.contains("imortal") || lower.contains("immortal") || lower.contains("supremo") || lower.contains("grao-mestre") || lower.contains("grandmaster")) return 25;
+        if (lower.contains("ascendente") || lower.contains("ascendant") || lower.contains("aguia") || lower.contains("mestre")) return 21;
+        if (lower.contains("diamante") || lower.contains("diamond") || lower.contains("xerife") || lower.contains("esmeralda")) return 19;
+        if (lower.contains("platina") || lower.contains("platinum") || lower.contains("ak") || lower.contains("guardiao")) return 16;
+        if (lower.contains("ouro") || lower.contains("gold") || lower.contains("nova")) return 13;
         if (lower.contains("prata") || lower.contains("silver")) return 10;
         if (lower.contains("bronze")) return 7;
         if (lower.contains("ferro") || lower.contains("iron")) return 4;
@@ -115,6 +116,8 @@ public class CompatibilityService {
                 ? 1.0
                 : (u.getTrackerSource() != null && !u.getTrackerSource().toLowerCase().contains("declarado") ? 0.7 : 0.4);
 
+        double freqNorm = encodeFrequency(u.getPlayFrequency());
+
         return new double[]{
             objVec[0], objVec[1], objVec[2], objVec[3],
             styleCalm, styleNoToxic, styleFocused,
@@ -123,7 +126,8 @@ public class CompatibilityService {
             schedVec[0], schedVec[1], schedVec[2], schedVec[3],
             partyNorm,
             repNorm,
-            verifiedNorm
+            verifiedNorm,
+            freqNorm
         };
     }
 
@@ -155,7 +159,7 @@ public class CompatibilityService {
         breakdown.put("convivencia", subScoreIndices(a, b, 4, 5, 6, 18));
         breakdown.put("comunicacao", subScoreIndices(a, b, 7, 8));
         breakdown.put("elo", subScoreIndices(a, b, 9, 10, 11, 12));
-        breakdown.put("horario", subScoreIndices(a, b, 13, 14, 15, 16));
+        breakdown.put("horario", subScoreIndices(a, b, 13, 14, 15, 16, 20));
         breakdown.put("modoJogo", subScoreIndices(a, b, 17));
 
         List<String> reasons = buildReasons(viewer, candidate, a, b, breakdown, roleSynergy);
@@ -249,6 +253,10 @@ public class CompatibilityService {
 
         if (a[17] == b[17]) {
             reasons.add("Mesmo modo: " + labelPartyMode(candidate.getPartyMode()) + " (F02)");
+        }
+
+        if (Math.abs(a[20] - b[20]) < 0.01) {
+            reasons.add("Mesma frequência: " + (candidate.getPlayFrequency() != null ? candidate.getPlayFrequency() : "Alinhada"));
         }
 
         if (roleSynergy) {
@@ -347,6 +355,15 @@ public class CompatibilityService {
                 .replaceAll("\\p{M}", "")
                 .toLowerCase()
                 .trim();
+    }
+
+    private double encodeFrequency(String freq) {
+        String lower = normalize(freq);
+        if (lower.contains("todo") || lower.contains("diario")) return 1.0;
+        if (lower.contains("3") || lower.contains("semana")) return 0.7;
+        if (lower.contains("fim") || lower.contains("fds")) return 0.4;
+        if (lower.contains("espor")) return 0.15;
+        return 0.7;
     }
 
     private double clamp(double v, double min, double max) {

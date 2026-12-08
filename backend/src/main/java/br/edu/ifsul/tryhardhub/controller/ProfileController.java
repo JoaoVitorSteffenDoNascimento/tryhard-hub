@@ -1,46 +1,74 @@
 package br.edu.ifsul.tryhardhub.controller;
 
+import br.edu.ifsul.tryhardhub.model.AvailabilityNotification;
+import br.edu.ifsul.tryhardhub.model.GroupMember;
 import br.edu.ifsul.tryhardhub.model.User;
-import br.edu.ifsul.tryhardhub.repository.UserRepository;
-import br.edu.ifsul.tryhardhub.service.AuthService;
-import br.edu.ifsul.tryhardhub.service.CompatibilityService;
-import br.edu.ifsul.tryhardhub.service.RiotVerificationService;
-import br.edu.ifsul.tryhardhub.service.TrackerIntegrationService;
-import br.edu.ifsul.tryhardhub.service.UserMapper;
+import br.edu.ifsul.tryhardhub.repository.*;
+import br.edu.ifsul.tryhardhub.service.*;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api")
 public class ProfileController {
 
     private final UserRepository userRepo;
+    private final SessionTokenRepository sessionRepo;
+    private final FixedGroupRepository groupRepo;
+    private final GroupMemberRepository memberRepo;
+    private final GroupInviteRepository inviteRepo;
+    private final MatchmakingEntryRepository queueRepo;
+    private final AvailabilityNotificationRepository notifRepo;
+    private final MatchHistoryRepository matchRepo;
+    private final PartnerReviewRepository reviewRepo;
+    private final BehaviorReportRepository reportRepo;
+    private final PlatformFeedbackRepository feedbackRepo;
     private final AuthService authService;
     private final CompatibilityService compatibilityService;
     private final TrackerIntegrationService trackerService;
     private final RiotVerificationService riotVerificationService;
+    private final RealtimeEventService realtimeService;
     private final UserMapper userMapper;
 
     public ProfileController(
             UserRepository userRepo,
+            SessionTokenRepository sessionRepo,
+            FixedGroupRepository groupRepo,
+            GroupMemberRepository memberRepo,
+            GroupInviteRepository inviteRepo,
+            MatchmakingEntryRepository queueRepo,
+            AvailabilityNotificationRepository notifRepo,
+            MatchHistoryRepository matchRepo,
+            PartnerReviewRepository reviewRepo,
+            BehaviorReportRepository reportRepo,
+            PlatformFeedbackRepository feedbackRepo,
             AuthService authService,
             CompatibilityService compatibilityService,
             TrackerIntegrationService trackerService,
             RiotVerificationService riotVerificationService,
+            RealtimeEventService realtimeService,
             UserMapper userMapper
     ) {
         this.userRepo = userRepo;
+        this.sessionRepo = sessionRepo;
+        this.groupRepo = groupRepo;
+        this.memberRepo = memberRepo;
+        this.inviteRepo = inviteRepo;
+        this.queueRepo = queueRepo;
+        this.notifRepo = notifRepo;
+        this.matchRepo = matchRepo;
+        this.reviewRepo = reviewRepo;
+        this.reportRepo = reportRepo;
+        this.feedbackRepo = feedbackRepo;
         this.authService = authService;
         this.compatibilityService = compatibilityService;
         this.trackerService = trackerService;
         this.riotVerificationService = riotVerificationService;
+        this.realtimeService = realtimeService;
         this.userMapper = userMapper;
     }
 
@@ -116,10 +144,25 @@ public class ProfileController {
             u.setTrackerSyncedAt(Instant.now());
         }
         if (body.get("roleName") instanceof String s && !s.isBlank()) u.setRoleName(s.trim());
+        if (body.get("game") instanceof String s && !s.isBlank()) u.setGame(s.trim().toUpperCase());
+        if (body.get("games") instanceof List<?> gl && !gl.isEmpty()) {
+            List<String> cleanGames = gl.stream()
+                    .map(x -> String.valueOf(x).trim().toUpperCase())
+                    .filter(x -> !x.isBlank())
+                    .distinct()
+                    .toList();
+            if (!cleanGames.isEmpty()) {
+                u.setGamesJson(userMapper.toJson(cleanGames));
+                if (!cleanGames.contains(u.getGame())) {
+                    u.setGame(cleanGames.get(0));
+                }
+            }
+        }
         if (body.get("objective") instanceof String s) u.setObjective(s);
         if (body.get("targetRankMin") instanceof Number n) u.setTargetRankMin(n.intValue());
         if (body.get("targetRankMax") instanceof Number n) u.setTargetRankMax(n.intValue());
         if (body.get("schedule") instanceof String s) u.setSchedule(s);
+        if (body.get("playFrequency") instanceof String s && !s.isBlank()) u.setPlayFrequency(s.trim());
         if (body.get("partyMode") instanceof String s) u.setPartyMode(s);
         if (body.get("commDiscord") instanceof Boolean b) u.setCommDiscord(b);
         if (body.get("commMic") instanceof Boolean b) u.setCommMic(b);
@@ -144,16 +187,97 @@ public class ProfileController {
     }
 
     @PatchMapping("/profile/availability")
+    @Transactional
     public Map<String, Object> toggleAvailability(
             HttpServletRequest request,
             @RequestBody Map<String, Object> body
     ) {
         User u = authService.requireUser(request);
+        boolean wasAvailable = Boolean.TRUE.equals(u.getAvailabilityStatus());
         boolean available = Boolean.TRUE.equals(body.get("available"));
         u.setAvailabilityStatus(available);
         u.setLastActiveAt(Instant.now());
         u = userRepo.save(u);
-        return Map.of("user", userMapper.toDto(u, true));
+
+        int notifiedCount = 0;
+        if (available && !wasAvailable) {
+            LinkedHashMap<Long, User> targets = new LinkedHashMap<>();
+            // Colegas de grupos fixos + parceiros compatíveis (>= 70% KNN) no mesmo jogo (F10)
+            for (GroupMember gm : memberRepo.findByUserId(u.getId())) {
+                for (GroupMember mate : memberRepo.findByGroupIdOrderBySlotIndexAsc(gm.getGroup().getId())) {
+                    if (!mate.getUser().getId().equals(u.getId())) {
+                        targets.put(mate.getUser().getId(), mate.getUser());
+                    }
+                }
+            }
+            List<User> sameGame = userRepo.findByIdNotAndGameIgnoreCase(u.getId(), u.getGame());
+            for (CompatibilityService.KnnMatchResult match : compatibilityService.findKNearest(u, sameGame, 10)) {
+                if (match.compatibility() >= 70) {
+                    targets.putIfAbsent(match.candidate().getId(), match.candidate());
+                }
+            }
+
+            for (User target : targets.values()) {
+                int compat = compatibilityService.calculateCompatibility(target, u);
+                String msg = "Parceiro compatível ONLINE (F10): " + u.getDisplayName()
+                        + " (" + u.getRankTier() + " • " + compat + "% KNN) está disponível para jogar!";
+                AvailabilityNotification notif = new AvailabilityNotification();
+                notif.setUser(target);
+                notif.setType("partner_online");
+                notif.setMessage(msg);
+                notif.setRelatedUserId(u.getId());
+                notifRepo.save(notif);
+
+                realtimeService.sendToUser(target.getId(), "partner_online", Map.of(
+                    "userId", u.getId(),
+                    "displayName", u.getDisplayName(),
+                    "rankTier", u.getRankTier(),
+                    "compatibility", compat
+                ));
+                notifiedCount++;
+            }
+        }
+
+        return Map.of("user", userMapper.toDto(u, true), "notifiedPartners", notifiedCount);
+    }
+
+    @GetMapping("/profile/export")
+    public Map<String, Object> exportLgpdData(HttpServletRequest request) {
+        User u = authService.requireUser(request);
+        Map<String, Object> exportData = new LinkedHashMap<>();
+        exportData.put("exportedAt", Instant.now().toString());
+        exportData.put("lgpdBasis", "Lei Geral de Proteção de Dados (Lei nº 13.709/2018) - Art. 18");
+        exportData.put("profile", userMapper.toDto(u, true));
+        exportData.put("matchesCount", matchRepo.findTop12ByUserIdOrderByIdDesc(u.getId()).size());
+        exportData.put("reviewsReceivedCount", reviewRepo.findTop20ByTargetUserIdOrderByIdDesc(u.getId()).size());
+        return exportData;
+    }
+
+    @DeleteMapping("/profile")
+    @Transactional
+    public Map<String, Object> deleteLgpdAccount(HttpServletRequest request) {
+        User u = authService.requireUser(request);
+        Long uid = u.getId();
+        sessionRepo.deleteByUserId(uid);
+        feedbackRepo.deleteByUserId(uid);
+        reviewRepo.deleteByReviewerId(uid);
+        reviewRepo.deleteByTargetUserId(uid);
+        reviewRepo.deleteByMatchUserId(uid);
+        reportRepo.deleteByReporterId(uid);
+        reportRepo.deleteByTargetUserId(uid);
+        notifRepo.deleteByUserId(uid);
+        notifRepo.deleteByRelatedUserId(uid);
+        matchRepo.deleteByUserId(uid);
+        queueRepo.deleteByUserId(uid);
+        queueRepo.deleteByGroupOwnerId(uid);
+        inviteRepo.deleteByInviterId(uid);
+        inviteRepo.deleteByInviteeId(uid);
+        inviteRepo.deleteByGroupOwnerId(uid);
+        memberRepo.deleteByUserId(uid);
+        memberRepo.deleteByGroupOwnerId(uid);
+        groupRepo.deleteByOwnerId(uid);
+        userRepo.deleteById(uid);
+        return Map.of("deleted", true);
     }
 
     @PostMapping("/tracker/sync")

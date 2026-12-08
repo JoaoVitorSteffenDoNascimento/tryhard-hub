@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal, Bookmark, Plus, ChevronRight, Mic } from 'lucide-react';
+import { SlidersHorizontal, Bookmark, Plus, ChevronRight, Mic, ExternalLink } from 'lucide-react';
 import { LobbyBannerCard } from '../components/LobbyBannerCard';
 import type { FixedGroup, GroupMember, UserProfile } from '../types';
 
@@ -248,6 +248,30 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
               SAIR DO GRUPO
             </button>
           </div>
+
+          {(activeGroup.voiceInviteUrl || activeGroup.customDiscordUrl || (activeGroup.pendingInvites && activeGroup.pendingInvites.length > 0)) && (
+            <div className="mt-4 w-full flex flex-wrap items-center justify-center gap-3 text-[11px]">
+              {(activeGroup.voiceInviteUrl || activeGroup.customDiscordUrl) && (
+                <a
+                  href={activeGroup.voiceInviteUrl || activeGroup.customDiscordUrl || '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded bg-[#5865F2]/20 border border-[#5865F2]/60 text-[#B8C1FF] hover:text-white inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>
+                    Call Discord: {activeGroup.voiceChannelName || 'Canal do Grupo'}
+                  </span>
+                </a>
+              )}
+              {activeGroup.pendingInvites && activeGroup.pendingInvites.length > 0 && (
+                <span className="px-3 py-1.5 rounded bg-[#121D29] border border-[#294057] text-[#B8C7D6]">
+                  Convites pendentes ({activeGroup.pendingInvites.length}):{' '}
+                  {activeGroup.pendingInvites.map((i) => i.displayName).join(', ')}
+                </span>
+              )}
+            </div>
+          )}
         </section>
 
         <aside className="flex flex-col gap-4">

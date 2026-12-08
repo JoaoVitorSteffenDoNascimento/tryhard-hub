@@ -35,6 +35,11 @@ public class UserMapper {
         dto.put("discordHandle", showDiscord ? u.getDiscordHandle() : "Oculto (LGPD)");
         dto.put("discordAvatarUrl", u.getDiscordAvatarUrl());
         dto.put("game", u.getGame());
+        List<String> games = readList(u.getGamesJson(), new TypeReference<List<String>>() {});
+        if (games.isEmpty() && u.getGame() != null && !u.getGame().isBlank()) {
+            games = List.of(u.getGame());
+        }
+        dto.put("games", games);
         dto.put("rankTier", u.getRankTier());
         dto.put("rankScore", u.getRankScore());
         dto.put("roleName", u.getRoleName());
@@ -44,7 +49,10 @@ public class UserMapper {
         dto.put("targetRankMin", u.getTargetRankMin());
         dto.put("targetRankMax", u.getTargetRankMax());
         dto.put("schedule", u.getSchedule());
+        dto.put("playFrequency", u.getPlayFrequency());
         dto.put("partyMode", u.getPartyMode());
+        dto.put("isModerator", Boolean.TRUE.equals(u.getIsModerator()));
+        dto.put("restrictedUntil", u.getRestrictedUntil() != null ? u.getRestrictedUntil().toString() : null);
         dto.put("commDiscord", Boolean.TRUE.equals(u.getCommDiscord()));
         dto.put("commMic", Boolean.TRUE.equals(u.getCommMic()));
         dto.put("styleCalm", Boolean.TRUE.equals(u.getStyleCalm()));

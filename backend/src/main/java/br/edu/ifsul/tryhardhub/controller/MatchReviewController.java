@@ -2,9 +2,11 @@ package br.edu.ifsul.tryhardhub.controller;
 
 import br.edu.ifsul.tryhardhub.model.MatchHistory;
 import br.edu.ifsul.tryhardhub.model.PartnerReview;
+import br.edu.ifsul.tryhardhub.model.PlatformFeedback;
 import br.edu.ifsul.tryhardhub.model.User;
 import br.edu.ifsul.tryhardhub.repository.MatchHistoryRepository;
 import br.edu.ifsul.tryhardhub.repository.PartnerReviewRepository;
+import br.edu.ifsul.tryhardhub.repository.PlatformFeedbackRepository;
 import br.edu.ifsul.tryhardhub.repository.UserRepository;
 import br.edu.ifsul.tryhardhub.service.AuthService;
 import br.edu.ifsul.tryhardhub.service.UserMapper;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.*;
 
 @RestController
@@ -24,6 +27,7 @@ public class MatchReviewController {
     private final MatchHistoryRepository matchRepo;
     private final PartnerReviewRepository reviewRepo;
     private final UserRepository userRepo;
+    private final PlatformFeedbackRepository feedbackRepo;
     private final AuthService authService;
     private final UserMapper userMapper;
 
@@ -31,12 +35,14 @@ public class MatchReviewController {
             MatchHistoryRepository matchRepo,
             PartnerReviewRepository reviewRepo,
             UserRepository userRepo,
+            PlatformFeedbackRepository feedbackRepo,
             AuthService authService,
             UserMapper userMapper
     ) {
         this.matchRepo = matchRepo;
         this.reviewRepo = reviewRepo;
         this.userRepo = userRepo;
+        this.feedbackRepo = feedbackRepo;
         this.authService = authService;
         this.userMapper = userMapper;
     }
@@ -61,6 +67,8 @@ public class MatchReviewController {
             dto.put("agent", m.getAgent());
             dto.put("rrDelta", m.getRrDelta());
             dto.put("playedAt", m.getPlayedAt().toString());
+            dto.put("status", m.getStatus());
+            dto.put("endedAt", m.getEndedAt() != null ? m.getEndedAt().toString() : null);
             dto.put("teammates", userMapper.readList(m.getTeammatesJson(), new TypeReference<List<Map<String, Object>>>() {}));
             dto.put("reviewedUserIds", reviewedIds);
             matches.add(dto);
@@ -76,16 +84,110 @@ public class MatchReviewController {
             @RequestBody Map<String, Object> body
     ) {
         User u = authService.requireUser(request);
+        String status = body.get("status") != null ? String.valueOf(body.get("status")).toUpperCase() : "ENCERRADA";
+        if (!"EM_ANDAMENTO".equals(status)) {
+            status = "ENCERRADA";
+        }
         MatchHistory m = new MatchHistory();
         m.setUser(u);
-        m.setGame(u.getGame());
+        m.setGame(body.get("game") != null ? String.valueOf(body.get("game")).toUpperCase() : u.getGame());
         m.setResult(body.get("result") != null ? String.valueOf(body.get("result")) : "VITÓRIA");
         m.setScore(body.get("score") != null ? String.valueOf(body.get("score")) : "13 - 9");
-        m.setAgent(body.get("agent") != null ? String.valueOf(body.get("agent")) : "Omen");
+        m.setAgent(body.get("agent") != null ? String.valueOf(body.get("agent")) : u.getAvatarAgent());
         m.setRrDelta(body.get("rrDelta") instanceof Number n ? n.intValue() : 17);
+        m.setStatus(status);
+        if ("ENCERRADA".equals(status)) {
+            m.setEndedAt(Instant.now());
+        }
         m.setTeammatesJson(userMapper.toJson(body.getOrDefault("teammates", List.of())));
         m = matchRepo.save(m);
-        return Map.of("id", m.getId());
+        return Map.of("id", m.getId(), "status", m.getStatus());
+    }
+
+    @PatchMapping("/matches/{id}/finish")
+    @Transactional
+    public Map<String, Object> finishMatch(
+            HttpServletRequest request,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        User u = authService.requireUser(request);
+        MatchHistory m = matchRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partida não encontrada."));
+        if (!m.getUser().getId().equals(u.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Apenas quem registrou a partida pode encerrá-la.");
+        }
+        if (body != null) {
+            if (body.get("result") instanceof String s && !s.isBlank()) m.setResult(s);
+            if (body.get("score") instanceof String s && !s.isBlank()) m.setScore(s);
+            if (body.get("rrDelta") instanceof Number n) m.setRrDelta(n.intValue());
+        }
+        m.setStatus("ENCERRADA");
+        m.setEndedAt(Instant.now());
+        m = matchRepo.save(m);
+        return Map.of("ok", true, "status", m.getStatus(), "endedAt", m.getEndedAt().toString());
+    }
+
+    @GetMapping("/users/{id}/reviews")
+    public Map<String, Object> listUserReviews(HttpServletRequest request, @PathVariable Long id) {
+        authService.requireUser(request);
+        List<Map<String, Object>> list = reviewRepo.findTop20ByTargetUserIdOrderByIdDesc(id)
+                .stream()
+                .map(r -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", r.getId());
+                    item.put("rating", r.getRating());
+                    item.put("tags", userMapper.readList(r.getTagsJson(), new TypeReference<List<String>>() {}));
+                    item.put("comment", r.getComment() != null ? r.getComment() : "");
+                    item.put("reviewerName", r.getReviewer().getDisplayName());
+                    item.put("game", r.getMatch().getGame());
+                    item.put("createdAt", r.getCreatedAt().toString());
+                    return item;
+                })
+                .toList();
+        return Map.of("reviews", list);
+    }
+
+    @GetMapping("/feedback/summary")
+    public Map<String, Object> feedbackSummary(HttpServletRequest request) {
+        User u = authService.requireUser(request);
+        Double avgRaw = feedbackRepo.findAverageRating();
+        long count = feedbackRepo.count();
+        double avg = avgRaw != null ? Math.round(avgRaw * 100.0) / 100.0 : 0.0;
+        Optional<PlatformFeedback> mine = feedbackRepo.findTopByUserIdOrderByIdDesc(u.getId());
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("averageRating", avg);
+        resp.put("totalCount", count);
+        resp.put("goal", 2.9);
+        resp.put("baseline", 2.86);
+        resp.put("goalMet", count > 0 && avg > 2.9);
+        resp.put("userRating", mine.map(PlatformFeedback::getRating).orElse(null));
+        resp.put("userComment", mine.map(PlatformFeedback::getComment).orElse(""));
+        return resp;
+    }
+
+    @PostMapping("/feedback")
+    @Transactional
+    public Map<String, Object> submitFeedback(
+            HttpServletRequest request,
+            @RequestBody Map<String, Object> body
+    ) {
+        User u = authService.requireUser(request);
+        Integer rating = body.get("rating") instanceof Number n ? n.intValue() : null;
+        if (rating == null || rating < 1 || rating > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe uma nota de 1 a 5 estrelas.");
+        }
+        String comment = body.get("comment") != null ? String.valueOf(body.get("comment")).trim() : "";
+
+        PlatformFeedback fb = feedbackRepo.findTopByUserIdOrderByIdDesc(u.getId())
+                .orElseGet(PlatformFeedback::new);
+        fb.setUser(u);
+        fb.setRating(rating);
+        fb.setComment(comment);
+        fb.setCreatedAt(Instant.now());
+        feedbackRepo.save(fb);
+
+        return feedbackSummary(request);
     }
 
     @PostMapping("/reviews")

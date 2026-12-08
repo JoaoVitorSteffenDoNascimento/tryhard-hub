@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Star } from 'lucide-react';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
-import type { AvailabilityNotification, FixedGroup, GameCode, UserProfile } from '../types';
+import { PLAY_FREQUENCIES } from '../constants/gameOptions';
+import type {
+  AvailabilityNotification,
+  FeedbackSummary,
+  FixedGroup,
+  GameCode,
+  UserProfile,
+} from '../types';
 
 export interface PartnerFilters {
   objective: string;
   eloRange: string;
   schedule: string;
   partyMode: string;
+  playFrequency: string;
   discord: boolean;
   mic: boolean;
   calm: boolean;
@@ -25,6 +33,8 @@ interface FindPartnersPageProps {
   notifications: AvailabilityNotification[];
   invitedUserIds: Set<number>;
   filters: PartnerFilters;
+  feedbackSummary: FeedbackSummary | null;
+  onSubmitFeedback: (rating: number, comment?: string) => Promise<void>;
   onApplyFilters: (filters: PartnerFilters) => void;
   onClearFilters: () => void;
   onInvitePlayer: (groupId: number, userId: number) => void;
@@ -49,6 +59,8 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
   notifications,
   invitedUserIds,
   filters,
+  feedbackSummary,
+  onSubmitFeedback,
   onApplyFilters,
   onClearFilters,
   onInvitePlayer,
@@ -58,6 +70,9 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
 }) => {
   const [draft, setDraft] = useState<PartnerFilters>(filters);
   const [eloDropdownOpen, setEloDropdownOpen] = useState(false);
+  const [fbRating, setFbRating] = useState<number>(feedbackSummary?.userRating || 5);
+  const [fbComment, setFbComment] = useState(feedbackSummary?.userComment || '');
+  const [fbSaving, setFbSaving] = useState(false);
 
   const memberIds = new Set(activeGroup.members.map((m) => m.user.id));
   const currentEloOption = ELO_RANGES.find((e) => e.value === draft.eloRange) || ELO_RANGES[0];
@@ -204,6 +219,25 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
             </div>
 
             <div>
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                Frequência de Jogo (F04)
+              </label>
+              <div className="relative">
+                <select
+                  value={draft.playFrequency}
+                  onChange={(e) => setDraft({ ...draft, playFrequency: e.target.value })}
+                  className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
+                >
+                  <option value="Todos">Qualquer Frequência</option>
+                  {PLAY_FREQUENCIES.map((freq) => (
+                    <option key={freq} value={freq}>{freq}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            <div>
               <div className="text-[12px] font-medium text-[#C5D2DF] mb-2">Comunicação</div>
               <div className="space-y-2">
                 <CheckboxRow
@@ -256,6 +290,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                     eloRange: 'todos',
                     schedule: 'Todos',
                     partyMode: 'todos',
+                    playFrequency: 'Todos',
                     discord: false,
                     mic: false,
                     calm: false,
@@ -451,7 +486,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
           </div>
         </section>
 
-        <aside>
+        <aside className="space-y-4">
           <SavedGroupsCard
             groups={groups}
             notifications={notifications}
@@ -462,6 +497,66 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
             }}
             onCreateGroup={onCreateGroup}
           />
+
+          <div className="hud-panel rounded-[6px] p-4 space-y-2.5 text-[12px]">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-[13px] uppercase tracking-[0.04em] text-white">
+                Satisfação das Sugestões (NF01)
+              </h3>
+              <span
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                  feedbackSummary?.goalMet
+                    ? 'bg-[#2DD4A0]/15 text-[#2DD4A0] border border-[#2DD4A0]/40'
+                    : 'bg-[#182635] text-[#9EB2C5] border border-[#2A3F54]'
+                }`}
+              >
+                {feedbackSummary && feedbackSummary.totalCount > 0
+                  ? `${feedbackSummary.averageRating.toFixed(2)} / 5`
+                  : 'Meta > 2,9'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#8EA3B7]">
+              Meta do projeto: média &gt; 2,9 (superando 2,86 do matchmaking).{' '}
+              {feedbackSummary && feedbackSummary.totalCount > 0 && `(${feedbackSummary.totalCount} votos)`}
+            </p>
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setFbRating(n)}
+                  className="p-1 rounded bg-[#121D29] border border-[#24394E] cursor-pointer"
+                >
+                  <Star
+                    className={`w-4 h-4 ${
+                      n <= fbRating ? 'fill-[#FBBF24] text-[#FBBF24]' : 'text-[#4B6278]'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+            <input
+              value={fbComment}
+              onChange={(e) => setFbComment(e.target.value)}
+              placeholder="As sugestões combinaram com seu objetivo?"
+              className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#263B50] text-[11px] text-white"
+            />
+            <button
+              type="button"
+              disabled={fbSaving}
+              onClick={async () => {
+                setFbSaving(true);
+                try {
+                  await onSubmitFeedback(fbRating, fbComment);
+                } finally {
+                  setFbSaving(false);
+                }
+              }}
+              className="w-full h-8 rounded bg-[#182738] hover:bg-[#22374D] border border-[#2E465E] text-[11px] font-display font-bold uppercase text-white cursor-pointer"
+            >
+              {fbSaving ? 'SALVANDO...' : 'AVALIAR SUGESTÕES KNN'}
+            </button>
+          </div>
         </aside>
       </div>
     </div>

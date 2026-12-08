@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.*;
 
 @RestController
@@ -24,6 +25,7 @@ public class GroupController {
     private final GroupService groupService;
     private final CompatibilityService compatibilityService;
     private final RealtimeEventService realtimeService;
+    private final DiscordBotService discordBotService;
 
     public GroupController(
             FixedGroupRepository groupRepo,
@@ -34,7 +36,8 @@ public class GroupController {
             AuthService authService,
             GroupService groupService,
             CompatibilityService compatibilityService,
-            RealtimeEventService realtimeService
+            RealtimeEventService realtimeService,
+            DiscordBotService discordBotService
     ) {
         this.groupRepo = groupRepo;
         this.memberRepo = memberRepo;
@@ -45,6 +48,7 @@ public class GroupController {
         this.groupService = groupService;
         this.compatibilityService = compatibilityService;
         this.realtimeService = realtimeService;
+        this.discordBotService = discordBotService;
     }
 
     @GetMapping
@@ -140,6 +144,12 @@ public class GroupController {
             @RequestBody Map<String, Object> body
     ) {
         User inviter = authService.requireUser(request);
+        if (inviter.getRestrictedUntil() != null && inviter.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + inviter.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         FixedGroup g = groupRepo.findByIdAndOwnerId(id, inviter.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grupo não encontrado."));
 
@@ -230,5 +240,45 @@ public class GroupController {
             memberRepo.deleteByGroupIdAndUserId(g.getId(), requester.getId());
         }
         return Map.of("groups", groupService.hydrateGroups(requester));
+    }
+
+    @PostMapping("/{id}/voice-room")
+    @Transactional
+    public Map<String, Object> provisionVoiceRoom(
+            HttpServletRequest request,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        User requester = authService.requireUser(request);
+        FixedGroup g = groupRepo.findById(id)
+                .filter(grp -> groupService.isMemberOrOwner(grp, requester.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grupo não encontrado."));
+
+        if (body != null && body.get("customDiscordUrl") instanceof String customUrl) {
+            String clean = customUrl.trim();
+            g.setCustomDiscordUrl(clean.isBlank() ? null : clean);
+            g = groupRepo.save(g);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("created", true);
+            out.put("voiceInviteUrl", clean.isBlank() ? g.getVoiceInviteUrl() : clean);
+            out.put("jitsiUrl", discordBotService.buildJitsiUrl(g));
+            out.put("groups", groupService.hydrateGroups(requester));
+            return out;
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>(discordBotService.provisionVoiceRoom(g, List.of()));
+        res.put("groups", groupService.hydrateGroups(requester));
+        return res;
+    }
+
+    @DeleteMapping("/{id}/voice-room")
+    @Transactional
+    public Map<String, Object> closeVoiceRoom(HttpServletRequest request, @PathVariable Long id) {
+        User requester = authService.requireUser(request);
+        FixedGroup g = groupRepo.findById(id)
+                .filter(grp -> groupService.isMemberOrOwner(grp, requester.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grupo não encontrado."));
+        discordBotService.closeVoiceRoom(g);
+        return Map.of("closed", true, "groups", groupService.hydrateGroups(requester));
     }
 }

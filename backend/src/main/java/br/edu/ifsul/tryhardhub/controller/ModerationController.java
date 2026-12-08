@@ -37,8 +37,12 @@ public class ModerationController {
 
     @GetMapping
     public Map<String, Object> listReports(HttpServletRequest request) {
-        authService.requireUser(request);
-        List<Map<String, Object>> reports = reportRepo.findAllByOrderByIdDesc().stream().map(r -> {
+        User requester = authService.requireUser(request);
+        boolean isMod = Boolean.TRUE.equals(requester.getIsModerator());
+        List<BehaviorReport> rows = isMod
+                ? reportRepo.findAllByOrderByIdDesc()
+                : reportRepo.findByReporterIdOrderByIdDesc(requester.getId());
+        List<Map<String, Object>> reports = rows.stream().map(r -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.getId());
             m.put("reporter_id", r.getReporter().getId());
@@ -54,7 +58,7 @@ public class ModerationController {
             m.put("resolved_at", r.getResolvedAt() != null ? r.getResolvedAt().toString() : null);
             return m;
         }).toList();
-        return Map.of("reports", reports);
+        return Map.of("reports", reports, "isModerator", isMod);
     }
 
     @PostMapping
@@ -95,7 +99,13 @@ public class ModerationController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body
     ) {
-        authService.requireUser(request);
+        User moderator = authService.requireUser(request);
+        if (!Boolean.TRUE.equals(moderator.getIsModerator())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Apenas moderadores autorizados podem julgar denúncias (DP07)."
+            );
+        }
         String status = body.get("status") != null ? String.valueOf(body.get("status")) : "";
         if (!"PROCEDENTE".equals(status) && !"ARQUIVADA".equals(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status deve ser PROCEDENTE ou ARQUIVADA.");
@@ -105,16 +115,22 @@ public class ModerationController {
 
         Instant now = Instant.now();
         report.setStatus(status);
+        report.setAssignedModerator(moderator.getDisplayName());
         report.setResolvedAt(now);
         reportRepo.save(report);
 
-        // DP06: Apenas denúncias procedentes penalizam a reputação
+        // DP06 / F06: Apenas denúncias procedentes penalizam a reputação e podem restringir o usuário
         if ("PROCEDENTE".equals(status)) {
             User target = report.getTargetUser();
             double penalty = Math.round(((target.getPenaltyPoints() != null ? target.getPenaltyPoints() : 0.0) + 0.35) * 100.0) / 100.0;
             double rep = Math.max(1.0, Math.round(((target.getReputationScore() != null ? target.getReputationScore() : 4.8) - 0.35) * 100.0) / 100.0);
             target.setPenaltyPoints(penalty);
             target.setReputationScore(rep);
+
+            int restrictHours = body.get("restrictHours") instanceof Number n ? n.intValue() : (penalty >= 1.0 ? 24 : 0);
+            if (restrictHours > 0) {
+                target.setRestrictedUntil(now.plus(restrictHours, ChronoUnit.HOURS));
+            }
             userRepo.save(target);
         }
 

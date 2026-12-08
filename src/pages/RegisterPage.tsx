@@ -3,6 +3,14 @@ import { Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { TopNavbar } from '../components/TopNavbar';
 import { Footer } from '../components/Footer';
+import { LgpdTermsModal } from '../components/LgpdTermsModal';
+import {
+  OBJECTIVES,
+  PLAY_FREQUENCIES,
+  RANKS_BY_GAME,
+  ROLES_BY_GAME,
+  SCHEDULES,
+} from '../constants/gameOptions';
 import type { AppRoute, GameCode, UserProfile } from '../types';
 import { api } from '../services/api';
 
@@ -34,13 +42,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
 
   // Passo 02
   const [game, setGame] = useState<GameCode>('VALORANT');
+  const [games, setGames] = useState<GameCode[]>(['VALORANT']);
   const [riotId, setRiotId] = useState('');
   const [discordHandle, setDiscordHandle] = useState('');
   const [rankTier, setRankTier] = useState('Diamante II');
+  const [roleName, setRoleName] = useState('Flex');
+  const [lgpdOpen, setLgpdOpen] = useState(false);
 
   // Passo 03
   const [objective, setObjective] = useState('Subir de Elo / Tryhard');
   const [schedule, setSchedule] = useState('Noite (19h – 23h)');
+  const [playFrequency, setPlayFrequency] = useState('3 a 5x por semana');
   const [partyMode, setPartyMode] = useState<'solo' | 'duo' | 'grupo'>('grupo');
   const [commDiscord, setCommDiscord] = useState(true);
   const [commMic, setCommMic] = useState(true);
@@ -85,9 +97,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
         riotId: riotId.trim() || displayName.trim(),
         discordHandle: discordHandle.trim(),
         game,
+        games: games.length > 0 ? games : [game],
         rankTier,
+        roleName,
         objective,
         schedule,
+        playFrequency,
         partyMode,
         commDiscord,
         commMic,
@@ -288,22 +303,29 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setAcceptedLgpd((v) => !v)}
-                    className="flex items-center gap-2 text-[11px] text-[#C8D5E3] pt-0.5 cursor-pointer text-left"
-                  >
-                    <span
-                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 ${
+                  <div className="flex items-start gap-2 text-[11px] text-[#C8D5E3] pt-0.5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => setAcceptedLgpd((v) => !v)}
+                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer ${
                         acceptedLgpd
                           ? 'bg-white border-white text-[#0D1620]'
                           : 'bg-[#131F2C] border-[#385068]'
                       }`}
                     >
                       {acceptedLgpd && <Check className="w-3 h-3 stroke-[3]" />}
+                    </button>
+                    <span>
+                      Li e concordo com os{' '}
+                      <button
+                        type="button"
+                        onClick={() => setLgpdOpen(true)}
+                        className="text-white underline hover:text-[#2DD4A0] cursor-pointer"
+                      >
+                        Termos de Uso e Política de Privacidade (LGPD)
+                      </button>
                     </span>
-                    <span>Li e concordo com os Termos de Uso e Política de Privacidade (LGPD)</span>
-                  </button>
+                  </div>
 
                   <button
                     type="submit"
@@ -346,17 +368,44 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
 
                   <div>
                     <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                      JOGO PRINCIPAL
+                      JOGO PRINCIPAL E JOGOS PRATICADOS
                     </label>
                     <select
                       value={game}
-                      onChange={(e) => setGame(e.target.value as GameCode)}
+                      onChange={(e) => {
+                        const next = e.target.value as GameCode;
+                        setGame(next);
+                        setGames((prev) => (prev.includes(next) ? prev : [...prev, next]));
+                        setRankTier(RANKS_BY_GAME[next][0]);
+                        setRoleName('Flex');
+                      }}
                       className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                     >
-                      <option value="VALORANT">Valorant (Tracker.gg via ParseBot)</option>
-                      <option value="CS2">Counter-Strike 2 (Beta)</option>
-                      <option value="LOL">League of Legends (Beta)</option>
+                      <option value="VALORANT">Valorant (Tracker.gg / HenrikDev)</option>
+                      <option value="CS2">Counter-Strike 2 (CS2)</option>
+                      <option value="LOL">League of Legends (LoL)</option>
                     </select>
+                    <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[#C8D5E3]">
+                      {(['VALORANT', 'CS2', 'LOL'] as GameCode[]).map((g) => (
+                        <label key={g} className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={games.includes(g)}
+                            onChange={() =>
+                              setGames((prev) =>
+                                prev.includes(g)
+                                  ? prev.length > 1 && g !== game
+                                    ? prev.filter((x) => x !== g)
+                                    : prev
+                                  : [...prev, g]
+                              )
+                            }
+                            className="accent-[#FF4655]"
+                          />
+                          <span>{g}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -385,31 +434,39 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                      ELO / CLASSIFICAÇÃO ATUAL (FALLBACK)
-                    </label>
-                    <select
-                      value={rankTier}
-                      onChange={(e) => setRankTier(e.target.value)}
-                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
-                    >
-                      {[
-                        'Ferro I', 'Ferro II', 'Ferro III',
-                        'Bronze I', 'Bronze II', 'Bronze III',
-                        'Prata I', 'Prata II', 'Prata III',
-                        'Ouro I', 'Ouro II', 'Ouro III',
-                        'Platina I', 'Platina II', 'Platina III',
-                        'Diamante I', 'Diamante II', 'Diamante III',
-                        'Ascendente I', 'Ascendente II', 'Ascendente III',
-                        'Imortal I', 'Imortal II', 'Imortal III',
-                        'Radiante',
-                      ].map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                        ELO / CLASSIFICAÇÃO ATUAL
+                      </label>
+                      <select
+                        value={rankTier}
+                        onChange={(e) => setRankTier(e.target.value)}
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      >
+                        {RANKS_BY_GAME[game].map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                        FUNÇÃO PREFERIDA
+                      </label>
+                      <select
+                        value={roleName}
+                        onChange={(e) => setRoleName(e.target.value)}
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      >
+                        {ROLES_BY_GAME[game].map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <button
@@ -450,23 +507,21 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       onChange={(e) => setObjective(e.target.value)}
                       className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                     >
-                      <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
-                      <option value="Evoluir / Melhorar no Jogo">Evoluir / Melhorar no Jogo</option>
-                      <option value="Scrims / Campeonatos">Scrims / Campeonatos</option>
-                      <option value="Competitivo Casual">Competitivo Casual</option>
-                      <option value="Diversão / Sem Pressão">Diversão / Sem Pressão</option>
+                      {OBJECTIVES.map((obj) => (
+                        <option key={obj} value={obj}>{obj}</option>
+                      ))}
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-2.5">
                     <div>
                       <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                        FORMA DE JOGAR (F02)
+                        FORMA (F02)
                       </label>
                       <select
                         value={partyMode}
                         onChange={(e) => setPartyMode(e.target.value as 'solo' | 'duo' | 'grupo')}
-                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                        className="w-full h-10 px-2.5 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[12px] text-white"
                       >
                         <option value="grupo">Em Grupo (5v5)</option>
                         <option value="duo">Em Dupla (Duo)</option>
@@ -475,18 +530,30 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                     </div>
                     <div>
                       <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
-                        HORÁRIO PREFERIDO
+                        HORÁRIO
                       </label>
                       <select
                         value={schedule}
                         onChange={(e) => setSchedule(e.target.value)}
-                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                        className="w-full h-10 px-2.5 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[12px] text-white"
                       >
-                        <option value="Manhã (08h – 12h)">Manhã (08h – 12h)</option>
-                        <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
-                        <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
-                        <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
-                        <option value="Flexível / Fins de Semana">Flexível / Fins de Semana</option>
+                        {SCHEDULES.map((sc) => (
+                          <option key={sc} value={sc}>{sc}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                        FREQUÊNCIA (F04)
+                      </label>
+                      <select
+                        value={playFrequency}
+                        onChange={(e) => setPlayFrequency(e.target.value)}
+                        className="w-full h-10 px-2.5 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[12px] text-white"
+                      >
+                        {PLAY_FREQUENCIES.map((freq) => (
+                          <option key={freq} value={freq}>{freq}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -545,6 +612,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
       </main>
 
       <Footer />
+      {lgpdOpen && <LgpdTermsModal onClose={() => setLgpdOpen(false)} />}
     </div>
   );
 };

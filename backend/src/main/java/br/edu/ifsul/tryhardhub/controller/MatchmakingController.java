@@ -29,6 +29,7 @@ public class MatchmakingController {
     private final CompatibilityService compatibilityService;
     private final GroupService groupService;
     private final RealtimeEventService realtimeService;
+    private final DiscordBotService discordBotService;
 
     public MatchmakingController(
             GroupInviteRepository inviteRepo,
@@ -41,7 +42,8 @@ public class MatchmakingController {
             AuthService authService,
             CompatibilityService compatibilityService,
             GroupService groupService,
-            RealtimeEventService realtimeService
+            RealtimeEventService realtimeService,
+            DiscordBotService discordBotService
     ) {
         this.inviteRepo = inviteRepo;
         this.queueRepo = queueRepo;
@@ -54,6 +56,7 @@ public class MatchmakingController {
         this.compatibilityService = compatibilityService;
         this.groupService = groupService;
         this.realtimeService = realtimeService;
+        this.discordBotService = discordBotService;
     }
 
     @GetMapping(value = "/events/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -67,6 +70,12 @@ public class MatchmakingController {
     @GetMapping("/invites")
     public Map<String, Object> listInvites(HttpServletRequest request) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         List<Map<String, Object>> received = inviteRepo.findByInviteeIdAndStatusOrderByIdDesc(user.getId(), "PENDING")
                 .stream()
                 .map(inv -> {
@@ -90,6 +99,12 @@ public class MatchmakingController {
     @Transactional
     public Map<String, Object> acceptInvite(HttpServletRequest request, @PathVariable Long id) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         GroupInvite inv = inviteRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Convite não encontrado."));
         if (!inv.getInvitee().getId().equals(user.getId())) {
@@ -145,13 +160,27 @@ public class MatchmakingController {
             "memberName", user.getDisplayName()
         ));
 
-        return Map.of("accepted", true, "groups", groupService.hydrateGroups(user));
+        Map<String, Object> voiceRoom = discordBotService.isConfigured()
+                ? discordBotService.provisionVoiceRoom(g, List.of(user, inv.getInviter()))
+                : null;
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("accepted", true);
+        resp.put("groups", groupService.hydrateGroups(user));
+        resp.put("voiceRoom", voiceRoom);
+        return resp;
     }
 
     @PostMapping("/invites/{id}/decline")
     @Transactional
     public Map<String, Object> declineInvite(HttpServletRequest request, @PathVariable Long id) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         GroupInvite inv = inviteRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Convite não encontrado."));
         if (!inv.getInvitee().getId().equals(user.getId())) {
@@ -171,6 +200,12 @@ public class MatchmakingController {
     @GetMapping("/matchmaking/status")
     public Map<String, Object> matchmakingStatus(HttpServletRequest request) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         Optional<MatchmakingEntry> active = queueRepo.findFirstByUserIdAndStatusOrderByIdDesc(user.getId(), "SEARCHING");
         long queueCount = queueRepo.countByStatus("SEARCHING");
         Map<String, Object> resp = new LinkedHashMap<>();
@@ -187,6 +222,12 @@ public class MatchmakingController {
             @RequestBody(required = false) Map<String, Object> body
     ) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         Long groupId = body != null && body.get("groupId") instanceof Number n ? n.longValue() : null;
 
         FixedGroup group = groupId != null
@@ -238,6 +279,7 @@ public class MatchmakingController {
 
         int invitesSent = 0;
         List<Map<String, Object>> matchedList = new ArrayList<>();
+        List<User> matchedUsers = new ArrayList<>();
         for (CompatibilityService.KnnMatchResult match : nearest) {
             User candidate = match.candidate();
             if (inviteRepo.findByGroupIdAndInviteeIdAndStatus(group.getId(), candidate.getId(), "PENDING").isPresent()) {
@@ -272,24 +314,36 @@ public class MatchmakingController {
                 "compatibility", match.compatibility(),
                 "knnDistance", match.knnDistance()
             ));
+            matchedUsers.add(candidate);
             invitesSent++;
         }
 
+        Map<String, Object> voiceRoom = (invitesSent > 0 && discordBotService.isConfigured())
+                ? discordBotService.provisionVoiceRoom(group, matchedUsers)
+                : null;
+
         long queueCount = queueRepo.countByStatus("SEARCHING");
-        return Map.of(
-            "searching", true,
-            "algorithm", "KNN",
-            "k", openSlots,
-            "queueCount", queueCount,
-            "invitesSent", invitesSent,
-            "matchesFound", matchedList
-        );
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("searching", true);
+        resp.put("algorithm", "KNN");
+        resp.put("k", openSlots);
+        resp.put("queueCount", queueCount);
+        resp.put("invitesSent", invitesSent);
+        resp.put("matchesFound", matchedList);
+        resp.put("voiceRoom", voiceRoom);
+        return resp;
     }
 
     @DeleteMapping("/matchmaking/cancel")
     @Transactional
     public Map<String, Object> cancelMatchmaking(HttpServletRequest request) {
         User user = authService.requireUser(request);
+        if (user.getRestrictedUntil() != null && user.getRestrictedUntil().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Sua conta está com restrição temporária até " + user.getRestrictedUntil() + " por denúncia procedente (F06)."
+            );
+        }
         queueRepo.deleteByUserIdAndStatus(user.getId(), "SEARCHING");
         return Map.of("searching", false, "queueCount", queueRepo.countByStatus("SEARCHING"));
     }

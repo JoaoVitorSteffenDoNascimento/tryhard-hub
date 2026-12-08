@@ -3,6 +3,7 @@ import { api, ApiError, getApiBase, getToken, setToken } from './services/api';
 import type {
   AppRoute,
   AvailabilityNotification,
+  FeedbackSummary,
   FixedGroup,
   GameCode,
   GroupInviteItem,
@@ -46,6 +47,7 @@ const DEFAULT_FILTERS: PartnerFilters = {
   eloRange: 'todos',
   schedule: 'Todos',
   partyMode: 'todos',
+  playFrequency: 'Todos',
   discord: false,
   mic: false,
   calm: false,
@@ -68,6 +70,7 @@ export const App: React.FC = () => {
   const [notifications, setNotifications] = useState<AvailabilityNotification[]>([]);
   const [invites, setInvites] = useState<GroupInviteItem[]>([]);
   const [invitedUserIds, setInvitedUserIds] = useState<Set<number>>(new Set());
+  const [feedbackSummary, setFeedbackSummary] = useState<FeedbackSummary | null>(null);
 
   const [searchingMatchmaking, setSearchingMatchmaking] = useState(false);
   const [queueCount, setQueueCount] = useState(0);
@@ -111,6 +114,7 @@ export const App: React.FC = () => {
         invitesRes,
         mmStatus,
         statsRes,
+        fbRes,
       ] = await Promise.allSettled([
         api.searchPlayers({ game, ...activeFilters }),
         api.getGroups(),
@@ -119,6 +123,7 @@ export const App: React.FC = () => {
         api.getInvites(),
         api.getMatchmakingStatus(),
         api.getOnlineStats(),
+        api.getFeedbackSummary(),
       ]);
       if (playersRes.status === 'fulfilled') {
         setPlayers(playersRes.value.players);
@@ -142,6 +147,9 @@ export const App: React.FC = () => {
       }
       if (statsRes.status === 'fulfilled') {
         setGlobalOnlineCount(statsRes.value.onlineCount);
+      }
+      if (fbRes.status === 'fulfilled') {
+        setFeedbackSummary(fbRes.value);
       }
     },
     []
@@ -213,6 +221,26 @@ export const App: React.FC = () => {
 
     es.addEventListener('invite_updated', refresh);
 
+    es.addEventListener('partner_online', (ev) => {
+      try {
+        const d = JSON.parse((ev as MessageEvent).data);
+        showToast(`${d.displayName} (${d.compatibility}% KNN) ficou ONLINE para jogar!`);
+      } catch {
+        showToast('Um parceiro compatível ficou ONLINE!');
+      }
+      refresh();
+    });
+
+    es.addEventListener('voice_room_ready', (ev) => {
+      try {
+        const d = JSON.parse((ev as MessageEvent).data);
+        showToast(`Bot Discord criou o canal temporário "${d.channelName}"!`);
+      } catch {
+        showToast('Canal de voz temporário criado no Discord!');
+      }
+      refresh();
+    });
+
     return () => {
       es.close();
     };
@@ -276,7 +304,11 @@ export const App: React.FC = () => {
       const res = await api.acceptInvite(inviteId);
       setGroups(res.groups);
       await loadWorkspaceData(selectedGame, filters);
-      showToast('Convite aceito! Você entrou no grupo.');
+      if (res.voiceRoom && res.voiceRoom.created) {
+        showToast('Convite aceito e canal de voz criado pelo Bot Discord!');
+      } else {
+        showToast('Convite aceito! Você entrou no grupo.');
+      }
       navigate('lobby');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Erro ao aceitar convite.');
@@ -301,9 +333,15 @@ export const App: React.FC = () => {
       setSearchingMatchmaking(res.searching);
       setQueueCount(res.queueCount);
       if (res.invitesSent > 0) {
-        showToast(
-          `KNN encontrou ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro' : 'parceiros'} compatíveis e enviou convites!`
-        );
+        if (res.voiceRoom && res.voiceRoom.created) {
+          showToast(
+            `KNN encontrou ${res.invitesSent} parceiro(s) e o Bot já criou o canal de voz no Discord!`
+          );
+        } else {
+          showToast(
+            `KNN encontrou ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro' : 'parceiros'} compatíveis e enviou convites!`
+          );
+        }
       } else {
         showToast('Você entrou na fila KNN. Aguardando parceiros compatíveis em tempo real...');
       }
@@ -355,7 +393,7 @@ export const App: React.FC = () => {
     await loadWorkspaceData(selectedGame, filters);
     showToast(
       res.user.availabilityStatus
-        ? 'Status ONLINE ativado (parceiros podem te encontrar).'
+        ? `Status ONLINE ativado${res.notifiedPartners ? ` (${res.notifiedPartners} parceiros notificados)` : '!'}`
         : 'Status alterado para AUSENTE.'
     );
   }
@@ -413,6 +451,10 @@ export const App: React.FC = () => {
     };
 
   const activeMemberIds = new Set(activeGroup.members.map((m) => m.user.id));
+  const mergedInvitedIds = new Set<number>([
+    ...invitedUserIds,
+    ...(activeGroup.pendingInvites?.map((i) => i.userId) || []),
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col tactical-bg">
@@ -491,8 +533,14 @@ export const App: React.FC = () => {
           activeGroup={activeGroup}
           groups={groups}
           notifications={notifications}
-          invitedUserIds={invitedUserIds}
+          invitedUserIds={mergedInvitedIds}
           filters={filters}
+          feedbackSummary={feedbackSummary}
+          onSubmitFeedback={async (rating, comment) => {
+            const summary = await api.submitFeedback(rating, comment);
+            setFeedbackSummary(summary);
+            showToast('Avaliação das sugestões KNN salva (NF01)!');
+          }}
           onApplyFilters={handleApplyFilters}
           onClearFilters={handleClearFilters}
           onInvitePlayer={handleInvitePlayer}
@@ -536,7 +584,7 @@ export const App: React.FC = () => {
           currentUserId={user.id}
           matches={matches}
           alreadyInGroup={activeMemberIds.has(inspectedPlayer.id)}
-          inviteSent={invitedUserIds.has(inspectedPlayer.id)}
+          inviteSent={mergedInvitedIds.has(inspectedPlayer.id)}
           onClose={() => setInspectedPlayer(null)}
           onInvite={() => {
             handleInvitePlayer(activeGroup.id, inspectedPlayer.id);
@@ -556,6 +604,13 @@ export const App: React.FC = () => {
             await loadWorkspaceData(selectedGame, filters);
             showToast('Perfil e preferências atualizados!');
           }}
+          onAccountDeleted={() => {
+            setEditProfileOpen(false);
+            setToken(null);
+            setUser(null);
+            navigate('login');
+            showToast('Sua conta e todos os dados foram excluídos permanentemente (LGPD).');
+          }}
         />
       )}
 
@@ -568,12 +623,18 @@ export const App: React.FC = () => {
       )}
 
       {voiceRoomOpen && (
-        <VoiceRoomModal group={activeGroup} onClose={() => setVoiceRoomOpen(false)} />
+        <VoiceRoomModal
+          group={activeGroup}
+          onClose={() => setVoiceRoomOpen(false)}
+          onGroupsUpdated={(nextGroups) => setGroups(nextGroups)}
+        />
       )}
 
       {matchModalTarget && (
         <RegisterMatchModal
           initialMatch={matchModalTarget === 'new' ? null : matchModalTarget}
+          availableTeammates={players.filter((p) => p.id !== user.id)}
+          selectedGame={selectedGame}
           onClose={() => setMatchModalTarget(null)}
           onSaved={() => loadWorkspaceData(selectedGame, filters)}
         />

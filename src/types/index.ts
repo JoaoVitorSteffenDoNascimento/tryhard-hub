@@ -31,6 +31,7 @@ export interface UserProfile {
   discordHandle: string | null;
   discordAvatarUrl?: string | null;
   game: GameCode;
+  games?: GameCode[];
   rankTier: string;
   rankScore: number;
   roleName: string;
@@ -40,7 +41,10 @@ export interface UserProfile {
   targetRankMin: number;
   targetRankMax: number;
   schedule: string;
+  playFrequency?: string;
   partyMode: 'solo' | 'duo' | 'grupo';
+  isModerator?: boolean;
+  restrictedUntil?: string | null;
   commDiscord: boolean;
   commMic: boolean;
   styleCalm: boolean;
@@ -80,6 +84,15 @@ export interface GroupMember {
   user: UserProfile;
 }
 
+export interface PendingGroupInvite {
+  inviteId: number;
+  userId: number;
+  displayName: string;
+  rankTier: string;
+  compatibilityScore: number;
+  createdAt: string;
+}
+
 export interface FixedGroup {
   id: number;
   name: string;
@@ -97,6 +110,13 @@ export interface FixedGroup {
     minCompat: number;
   };
   members: GroupMember[];
+  pendingInvites?: PendingGroupInvite[];
+  voiceChannelId?: string | null;
+  voiceChannelName?: string | null;
+  voiceInviteUrl?: string | null;
+  voiceExpiresAt?: string | null;
+  customDiscordUrl?: string | null;
+  jitsiUrl?: string | null;
 }
 
 export interface GroupInviteItem {
@@ -119,8 +139,30 @@ export interface MatchRecord {
   agent: string;
   rrDelta: number;
   playedAt: string;
+  status?: 'EM_ANDAMENTO' | 'ENCERRADA';
+  endedAt?: string | null;
   teammates: Array<{ id: number; name: string; agent: string }>;
   reviewedUserIds: number[];
+}
+
+export interface PartnerReviewItem {
+  id: number;
+  rating: number;
+  tags: string[];
+  comment: string;
+  reviewerName: string;
+  game: GameCode;
+  createdAt: string;
+}
+
+export interface FeedbackSummary {
+  averageRating: number;
+  totalCount: number;
+  goal: number;
+  baseline: number;
+  goalMet: boolean;
+  userRating: number | null;
+  userComment: string;
 }
 
 export interface ReportRecord {

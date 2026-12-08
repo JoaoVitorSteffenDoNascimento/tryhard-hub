@@ -51,6 +51,7 @@ public class PlayerController {
             @RequestParam(defaultValue = "todos") String eloRange,
             @RequestParam(defaultValue = "") String schedule,
             @RequestParam(defaultValue = "") String partyMode,
+            @RequestParam(defaultValue = "") String playFrequency,
             @RequestParam(defaultValue = "false") boolean discord,
             @RequestParam(defaultValue = "false") boolean mic,
             @RequestParam(defaultValue = "false") boolean calm,
@@ -76,9 +77,25 @@ public class PlayerController {
                 yield objNorm.split(" ")[0];
             }
         };
-        String partyNorm = normText(partyMode);
+        String partyNorm = "todos".equalsIgnoreCase(partyMode) ? "" : partyMode.trim();
+        String freqParam = ("todos".equalsIgnoreCase(playFrequency) || "todas".equalsIgnoreCase(playFrequency))
+                ? ""
+                : playFrequency.trim();
 
-        List<User> candidates = userRepo.findByIdNotAndGameIgnoreCase(viewer.getId(), game.toUpperCase());
+        // DP05: filtragem direta por consulta parametrizada no PostgreSQL aproveitando índices
+        List<User> candidates = userRepo.searchFilteredCandidates(
+                viewer.getId(),
+                game.toUpperCase(),
+                minRank,
+                maxRank,
+                discord,
+                mic,
+                calm,
+                noToxic,
+                focused,
+                partyNorm,
+                freqParam
+        );
 
         List<Map<String, Object>> filtered = candidates.stream()
                 .filter(p -> {
@@ -90,22 +107,11 @@ public class PlayerController {
                                 || ("scrim".equals(objToken) && pObj.contains("camp"));
                         if (!matchesObj) return false;
                     }
-                    int rScore = p.getRankScore() != null ? p.getRankScore() : 15;
-                    if (rScore < minRank || rScore > maxRank) return false;
                     if (schedule != null && !schedule.isBlank() && !"Todos".equalsIgnoreCase(schedule)) {
                         String schedFilter = normText(schedule).split(" ")[0];
                         String pSched = normText(p.getSchedule());
                         if (!pSched.contains(schedFilter) && !pSched.contains("flex")) return false;
                     }
-                    if (!partyNorm.isBlank() && !"todos".equals(partyNorm)) {
-                        String pParty = normText(p.getPartyMode());
-                        if (!partyNorm.equals(pParty)) return false;
-                    }
-                    if (discord && !Boolean.TRUE.equals(p.getCommDiscord())) return false;
-                    if (mic && !Boolean.TRUE.equals(p.getCommMic())) return false;
-                    if (calm && !Boolean.TRUE.equals(p.getStyleCalm())) return false;
-                    if (noToxic && !Boolean.TRUE.equals(p.getStyleNoToxic())) return false;
-                    if (focused && !Boolean.TRUE.equals(p.getStyleFocused())) return false;
                     return true;
                 })
                 .map(p -> {

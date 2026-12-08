@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Copy, Check, Star, Flag, UserPlus } from 'lucide-react';
 import { RankBadge } from './RankBadge';
-import type { MatchRecord, UserProfile } from '../types';
+import type { MatchRecord, PartnerReviewItem, UserProfile } from '../types';
 import { api } from '../services/api';
 
 interface PlayerProfileModalProps {
@@ -39,6 +39,14 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [reviews, setReviews] = useState<PartnerReviewItem[]>([]);
+
+  useEffect(() => {
+    api
+      .getUserReviews(player.id)
+      .then((res) => setReviews(res.reviews))
+      .catch(() => setReviews([]));
+  }, [player.id]);
 
   const isSelf = player.id === currentUserId;
 
@@ -339,10 +347,37 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-[12px]">
+                  <span className="text-[#889CB0]">Jogos / Frequência:</span>
+                  <span className="text-[#C8D5E3]">
+                    {(player.games && player.games.length > 0 ? player.games : [player.game]).join(', ')} •{' '}
+                    {player.playFrequency || '3 a 5x por semana'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[12px]">
                   <span className="text-[#889CB0]">Origem dos dados:</span>
-                  <span className="text-[#C8D5E3]">{player.trackerSource}</span>
+                  <span className="text-[#C8D5E3]">
+                    {player.trackerSource} ({new Date(player.trackerSyncedAt).toLocaleString('pt-BR')})
+                  </span>
                 </div>
               </div>
+
+              {reviews.length > 0 && (
+                <div className="rounded bg-[#101A24] border border-[#203345] p-3 space-y-2 max-h-36 overflow-y-auto custom-scroll">
+                  <div className="text-[10px] font-display font-bold uppercase tracking-[0.05em] text-[#9FB2C5]">
+                    Avaliações Recebidas (F05)
+                  </div>
+                  {reviews.slice(0, 4).map((rev) => (
+                    <div key={rev.id} className="rounded bg-[#142230] px-2.5 py-2 text-[11px] space-y-1">
+                      <div className="flex items-center justify-between text-white">
+                        <span className="font-semibold">{rev.reviewerName}</span>
+                        <span className="text-[#FBBF24] font-bold">★ {rev.rating}.0</span>
+                      </div>
+                      {rev.comment && <p className="text-[#B8C7D6]">{rev.comment}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-1.5">
                 {player.tags.map((t) => (

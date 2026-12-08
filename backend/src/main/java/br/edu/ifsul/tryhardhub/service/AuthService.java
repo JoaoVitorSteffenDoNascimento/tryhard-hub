@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.HexFormat;
 
 @Service
@@ -58,8 +59,12 @@ public class AuthService {
         if (token == null || token.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada. Faça login novamente.");
         }
-        return sessionRepo.findById(token)
-                .map(SessionToken::getUser)
+        SessionToken st = sessionRepo.findById(token)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada. Faça login novamente."));
+        if (st.getExpiresAt() != null && st.getExpiresAt().isBefore(Instant.now())) {
+            sessionRepo.deleteById(token);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão expirada por segurança (7 dias). Faça login novamente.");
+        }
+        return st.getUser();
     }
 }

@@ -5,6 +5,7 @@ import br.edu.ifsul.tryhardhub.repository.*;
 import br.edu.ifsul.tryhardhub.service.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -27,8 +28,12 @@ public class AuthController {
     private final CompatibilityService compatibilityService;
     private final UserMapper userMapper;
     private final DiscordOAuthService discordOAuthService;
+    private final DiscordBotService discordBotService;
     private final TrackerIntegrationService trackerService;
     private final JdbcTemplate jdbcTemplate;
+
+    @Value("${tryhard.admin.emails:joaovitorsteffendonascimento@gmail.com}")
+    private String adminEmails;
 
     public AuthController(
             UserRepository userRepo,
@@ -40,6 +45,7 @@ public class AuthController {
             CompatibilityService compatibilityService,
             UserMapper userMapper,
             DiscordOAuthService discordOAuthService,
+            DiscordBotService discordBotService,
             TrackerIntegrationService trackerService,
             JdbcTemplate jdbcTemplate
     ) {
@@ -52,6 +58,7 @@ public class AuthController {
         this.compatibilityService = compatibilityService;
         this.userMapper = userMapper;
         this.discordOAuthService = discordOAuthService;
+        this.discordBotService = discordBotService;
         this.trackerService = trackerService;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -73,6 +80,7 @@ public class AuthController {
     public Map<String, Object> integrationStatus(HttpServletRequest request) {
         return Map.of(
             "discordConfigured", discordOAuthService.isConfigured(),
+            "discordBotConfigured", discordBotService.isConfigured(),
             "parseBotConfigured", trackerService.isParseBotConfigured(),
             "henrikDevConfigured", trackerService.isHenrikDevConfigured(),
             "publicUrl", discordOAuthService.resolvePublicUrl(request),
@@ -149,10 +157,15 @@ public class AuthController {
         String riotId = str(body.get("riotId"));
         String discord = str(body.get("discordHandle"));
         String game = strOr(body.get("game"), "VALORANT").toUpperCase();
+        List<String> games = body.get("games") instanceof List<?> gl && !gl.isEmpty()
+                ? gl.stream().map(x -> String.valueOf(x).trim().toUpperCase()).filter(x -> !x.isBlank()).distinct().toList()
+                : List.of(game);
         String rankTier = strOr(body.get("rankTier"), "Platina I");
         int rankScore = compatibilityService.rankTierToScore(rankTier);
+        String roleName = strOr(body.get("roleName"), "Flex");
         String objective = strOr(body.get("objective"), "Subir de Elo / Tryhard");
         String schedule = strOr(body.get("schedule"), "Noite (19h – 23h)");
+        String playFrequency = strOr(body.get("playFrequency"), "3 a 5x por semana");
         String partyMode = strOr(body.get("partyMode"), "grupo");
         boolean commDiscord = boolOr(body.get("commDiscord"), true);
         boolean commMic = boolOr(body.get("commMic"), true);
@@ -174,16 +187,19 @@ public class AuthController {
         u.setRiotId(riotId.isBlank() ? null : riotId);
         u.setDiscordHandle(discord.isBlank() ? null : discord);
         u.setGame(game);
+        u.setGamesJson(userMapper.toJson(games));
         u.setRankTier(rankTier);
         u.setRankScore(rankScore);
-        u.setRoleName("Flex");
+        u.setRoleName(roleName);
         u.setAvatarAgent("omen");
         u.setTopAgentsIconsJson(userMapper.toJson(List.of("omen")));
         u.setObjective(objective);
         u.setTargetRankMin(Math.max(3, rankScore - 2));
         u.setTargetRankMax(Math.min(27, rankScore + 2));
         u.setSchedule(schedule);
+        u.setPlayFrequency(playFrequency);
         u.setPartyMode(partyMode);
+        u.setIsModerator(userRepo.count() == 0 || isAdminEmail(email));
         u.setCommDiscord(commDiscord);
         u.setCommMic(commMic);
         u.setStyleCalm(styleCalm);
@@ -248,6 +264,15 @@ public class AuthController {
     private String strOr(Object v, String fallback) {
         String s = str(v);
         return s.isBlank() ? fallback : s;
+    }
+
+    private boolean isAdminEmail(String email) {
+        if (email == null || adminEmails == null) return false;
+        String norm = email.trim().toLowerCase();
+        for (String item : adminEmails.split(",")) {
+            if (item.trim().equalsIgnoreCase(norm)) return true;
+        }
+        return false;
     }
 
     private boolean boolOr(Object v, boolean fallback) {

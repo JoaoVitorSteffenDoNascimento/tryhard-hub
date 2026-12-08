@@ -8,4 +8,6 @@ import java.util.List;
 public interface AvailabilityNotificationRepository extends JpaRepository<AvailabilityNotification, Long> {
     List<AvailabilityNotification> findTop10ByUserIdOrderByIdDesc(Long userId);
     List<AvailabilityNotification> findByUserIdAndIsReadFalse(Long userId);
+    void deleteByUserId(Long userId);
+    void deleteByRelatedUserId(Long relatedUserId);
 }

@@ -47,6 +47,9 @@ public class DiscordOAuthService {
     @Value("${tryhard.render.external-url:}")
     private String renderExternalUrl;
 
+    @Value("${tryhard.admin.emails:joaovitorsteffendonascimento@gmail.com}")
+    private String adminEmails;
+
     private final UserRepository userRepo;
     private final FixedGroupRepository groupRepo;
     private final GroupMemberRepository memberRepo;
@@ -208,6 +211,7 @@ public class DiscordOAuthService {
         }
 
         if (user == null) {
+            boolean isFirstOrAdmin = userRepo.count() == 0 || isAdminEmail(email);
             user = new User();
             user.setDisplayName(globalName);
             user.setEmail(email.toLowerCase());
@@ -216,6 +220,8 @@ public class DiscordOAuthService {
             user.setDiscordHandle(username);
             user.setDiscordAvatarUrl(avatarUrl);
             user.setGame("VALORANT");
+            user.setGamesJson("[\"VALORANT\"]");
+            user.setIsModerator(isFirstOrAdmin);
             user.setRankTier("Platina I");
             user.setRankScore(15);
             user.setRoleName("Flex");
@@ -253,6 +259,7 @@ public class DiscordOAuthService {
             user.setDiscordId(discordId);
             user.setDiscordHandle(username);
             if (avatarUrl != null) user.setDiscordAvatarUrl(avatarUrl);
+            if (isAdminEmail(user.getEmail())) user.setIsModerator(true);
             user.setLastActiveAt(Instant.now());
             user = userRepo.save(user);
         }
@@ -297,6 +304,15 @@ public class DiscordOAuthService {
         } catch (Exception ignored) {
             // Se falhar ou usuário não tiver conexão Riot no Discord, segue normalmente para o Desafio de Cartão
         }
+    }
+
+    private boolean isAdminEmail(String email) {
+        if (email == null || adminEmails == null) return false;
+        String norm = email.trim().toLowerCase();
+        for (String item : adminEmails.split(",")) {
+            if (item.trim().equalsIgnoreCase(norm)) return true;
+        }
+        return false;
     }
 
     private String enc(String val) {

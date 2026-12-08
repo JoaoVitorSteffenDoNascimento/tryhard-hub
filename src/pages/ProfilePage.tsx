@@ -3,49 +3,14 @@ import { Star, CheckCircle2, RefreshCw, Pencil } from 'lucide-react';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
 import { api } from '../services/api';
-import type { AvailabilityNotification, FixedGroup, MatchRecord, UserProfile } from '../types';
-
-const RANK_OPTIONS = [
-  'Ferro I', 'Ferro II', 'Ferro III',
-  'Bronze I', 'Bronze II', 'Bronze III',
-  'Prata I', 'Prata II', 'Prata III',
-  'Ouro I', 'Ouro II', 'Ouro III',
-  'Platina I', 'Platina II', 'Platina III',
-  'Diamante I', 'Diamante II', 'Diamante III',
-  'Ascendente I', 'Ascendente II', 'Ascendente III',
-  'Imortal I', 'Imortal II', 'Imortal III',
-  'Radiante',
-];
-
-const AGENT_OPTIONS: Array<{ slug: string; label: string }> = [
-  { slug: 'omen', label: 'Omen' },
-  { slug: 'jett', label: 'Jett' },
-  { slug: 'reyna', label: 'Reyna' },
-  { slug: 'sova', label: 'Sova' },
-  { slug: 'sage', label: 'Sage' },
-  { slug: 'raze', label: 'Raze' },
-  { slug: 'cypher', label: 'Cypher' },
-  { slug: 'killjoy', label: 'Killjoy' },
-  { slug: 'clove', label: 'Clove' },
-  { slug: 'viper', label: 'Viper' },
-  { slug: 'skye', label: 'Skye' },
-  { slug: 'phoenix', label: 'Phoenix' },
-  { slug: 'brimstone', label: 'Brimstone' },
-  { slug: 'chamber', label: 'Chamber' },
-  { slug: 'fade', label: 'Fade' },
-  { slug: 'gekko', label: 'Gekko' },
-  { slug: 'iso', label: 'Iso' },
-  { slug: 'neon', label: 'Neon' },
-  { slug: 'yoru', label: 'Yoru' },
-  { slug: 'breach', label: 'Breach' },
-  { slug: 'kayo', label: 'KAY/O' },
-  { slug: 'astra', label: 'Astra' },
-  { slug: 'harbor', label: 'Harbor' },
-  { slug: 'deadlock', label: 'Deadlock' },
-  { slug: 'vyse', label: 'Vyse' },
-  { slug: 'tejo', label: 'Tejo' },
-  { slug: 'waylay', label: 'Waylay' },
-];
+import { AGENT_OPTIONS, RANKS_BY_GAME } from '../constants/gameOptions';
+import type {
+  AvailabilityNotification,
+  FixedGroup,
+  MatchRecord,
+  PartnerReviewItem,
+  UserProfile,
+} from '../types';
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -82,6 +47,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   const [editingStats, setEditingStats] = useState(false);
   const [savingStats, setSavingStats] = useState(false);
+  const [reviews, setReviews] = useState<PartnerReviewItem[]>([]);
   const [draftRank, setDraftRank] = useState(user.rankTier);
   const [draftAgent, setDraftAgent] = useState(user.avatarAgent || 'omen');
   const [draftKd, setDraftKd] = useState(String(user.kdRatio || 0));
@@ -101,6 +67,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setDraftAdr(String(user.adr || 0));
     setDraftHs(String(user.hsPct || 0));
   }, [user]);
+
+  useEffect(() => {
+    api
+      .getUserReviews(user.id)
+      .then((res) => setReviews(res.reviews))
+      .catch(() => setReviews([]));
+  }, [user.id, user.reviewCount]);
 
   async function handleSaveManualStatsSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -246,6 +219,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
             <dl className="space-y-1.5 text-[12px]">
               <div className="grid grid-cols-[88px_1fr] gap-2">
+                <dt className="text-[#8196AA]">Jogos (F03):</dt>
+                <dd className="text-[#E6EEF6]">
+                  {(user.games && user.games.length > 0 ? user.games : [user.game]).join(', ')}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Objetivo:</dt>
                 <dd className="text-[#E6EEF6]">{user.objective}</dd>
               </div>
@@ -256,6 +235,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Horário:</dt>
                 <dd className="text-[#E6EEF6]">{user.schedule}</dd>
+              </div>
+              <div className="grid grid-cols-[88px_1fr] gap-2">
+                <dt className="text-[#8196AA]">Frequência:</dt>
+                <dd className="text-[#E6EEF6]">{user.playFrequency || '3 a 5x por semana'}</dd>
               </div>
               <div className="grid grid-cols-[88px_1fr] gap-2">
                 <dt className="text-[#8196AA]">Comunicação:</dt>
@@ -314,6 +297,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <dt className="text-[#8196AA]">Origem:</dt>
                 <dd className="text-[#C8D5E3]">{user.trackerSource}</dd>
               </div>
+              <div className="grid grid-cols-[88px_1fr] gap-2">
+                <dt className="text-[#8196AA]">Atualizado:</dt>
+                <dd className="text-[#9EB2C5]">
+                  {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
+                </dd>
+              </div>
             </dl>
           </div>
 
@@ -344,7 +333,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-[#8499AE] mt-0.5">
-                Fonte ativa: {user.trackerSource}
+                Fonte ativa: {user.trackerSource} • Atualizado em{' '}
+                {new Date(user.trackerSyncedAt).toLocaleString('pt-BR')}
               </p>
             </div>
 
@@ -378,7 +368,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onChange={(e) => setDraftRank(e.target.value)}
                     className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
                   >
-                    {RANK_OPTIONS.map((r) => (
+                    {(RANKS_BY_GAME[user.game] || RANKS_BY_GAME.VALORANT).map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -682,6 +672,38 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {syncError && (
             <p className="mt-2 text-center text-[11px] text-[#FBBF24]">{syncError}</p>
           )}
+
+          <div className="mt-4 pt-4 border-t border-[#1C2D3F]">
+            <h3 className="font-display font-bold text-[13px] tracking-[0.04em] uppercase text-[#DCE5EE] mb-2">
+              AVALIAÇÕES RECEBIDAS (F05)
+            </h3>
+            {reviews.length === 0 ? (
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3.5 text-[12px] text-[#8DA2B6]">
+                Você ainda não recebeu avaliações individuais. Ao jogar em grupo e registrar partidas (F07), seus colegas poderão avaliar sua comunicação e respeito.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {reviews.slice(0, 5).map((rev) => (
+                  <div key={rev.id} className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-[12px] space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white">
+                        {rev.reviewerName} <span className="text-[#7E94A8] font-normal">• {rev.game}</span>
+                      </span>
+                      <span className="text-[#FBBF24] font-bold">★ {rev.rating}.0</span>
+                    </div>
+                    {rev.comment && <p className="text-[#B8C7D6]">{rev.comment}</p>}
+                    <div className="flex flex-wrap gap-1">
+                      {rev.tags.map((t) => (
+                        <span key={t} className="px-2 py-0.5 rounded-full bg-[#182534] text-[10px] text-[#9EB2C5]">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         <aside>
