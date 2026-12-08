@@ -1,0 +1,274 @@
+import type {
+  AvailabilityNotification,
+  FixedGroup,
+  GameCode,
+  GroupInviteItem,
+  MatchRecord,
+  ReportRecord,
+  UserProfile,
+} from '../types';
+
+const TOKEN_KEY = 'tryhardhub_token';
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`/api${path}`, {
+    ...options,
+    headers,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Erro na requisição (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  getOnlineStats: () =>
+    request<{ onlineCount: number; queueCount: number; totalUsers: number }>('/stats/online'),
+
+  getIntegrationStatus: () =>
+    request<{
+      discordConfigured: boolean;
+      parseBotConfigured: boolean;
+      henrikDevConfigured: boolean;
+      publicUrl: string;
+      discordCallbackUri: string;
+    }>('/integrations/status'),
+
+  getDiscordAuthUrl: (link = false) =>
+    request<{ configured: boolean; url?: string; error?: string }>(
+      `/auth/discord/url${link ? '?link=true' : ''}`
+    ),
+
+  login: (email: string, password: string) =>
+    request<{ token: string; user: UserProfile }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (payload: {
+    displayName: string;
+    email: string;
+    password: string;
+    riotId?: string;
+    discordHandle?: string;
+    game?: GameCode;
+    rankTier?: string;
+    objective?: string;
+    schedule?: string;
+    partyMode?: 'solo' | 'duo' | 'grupo';
+    commDiscord?: boolean;
+    commMic?: boolean;
+    styleCalm?: boolean;
+    styleNoToxic?: boolean;
+  }) =>
+    request<{ token: string; user: UserProfile }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+
+  me: () => request<{ user: UserProfile }>('/auth/me'),
+
+  updateProfile: (payload: Partial<UserProfile>) =>
+    request<{ user: UserProfile }>('/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleAvailability: (available: boolean) =>
+    request<{ user: UserProfile }>('/profile/availability', {
+      method: 'PATCH',
+      body: JSON.stringify({ available }),
+    }),
+
+  syncTracker: () =>
+    request<{
+      synced: boolean;
+      source: string;
+      message: string;
+      syncedAt: string;
+      user: UserProfile;
+    }>('/tracker/sync', { method: 'POST' }),
+
+  searchPlayers: (params: {
+    game: GameCode;
+    objective?: string;
+    eloRange?: string;
+    schedule?: string;
+    discord?: boolean;
+    mic?: boolean;
+    calm?: boolean;
+    noToxic?: boolean;
+    focused?: boolean;
+  }) => {
+    const qs = new URLSearchParams();
+    qs.set('game', params.game);
+    if (params.objective) qs.set('objective', params.objective);
+    if (params.eloRange) qs.set('eloRange', params.eloRange);
+    if (params.schedule) qs.set('schedule', params.schedule);
+    if (params.discord) qs.set('discord', 'true');
+    if (params.mic) qs.set('mic', 'true');
+    if (params.calm) qs.set('calm', 'true');
+    if (params.noToxic) qs.set('noToxic', 'true');
+    if (params.focused) qs.set('focused', 'true');
+    return request<{ totalOnline: number; algorithm: string; players: UserProfile[] }>(
+      `/players?${qs.toString()}`
+    );
+  },
+
+  getGroups: () => request<{ groups: FixedGroup[] }>('/groups'),
+
+  createGroup: (payload: { name: string; game: GameCode; maxSize: number; scheduleLabel: string }) =>
+    request<{ groups: FixedGroup[] }>('/groups', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  activateGroup: (groupId: number) =>
+    request<{ groups: FixedGroup[] }>(`/groups/${groupId}/activate`, {
+      method: 'POST',
+    }),
+
+  updateGroupFilters: (
+    groupId: number,
+    filters: {
+      objective?: string;
+      eloLabel?: string;
+      convivencia?: string;
+      schedule?: string;
+      minCompat?: number;
+    }
+  ) =>
+    request<{ groups: FixedGroup[] }>(`/groups/${groupId}/filters`, {
+      method: 'PUT',
+      body: JSON.stringify(filters),
+    }),
+
+  inviteToGroup: (groupId: number, userId: number, roleLabel?: string) =>
+    request<{ alreadyMember?: boolean; inviteSent?: boolean; groups: FixedGroup[] }>(
+      `/groups/${groupId}/invite`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ userId, roleLabel }),
+      }
+    ),
+
+  removeGroupMember: (groupId: number, userId: number) =>
+    request<{ groups: FixedGroup[] }>(`/groups/${groupId}/members/${userId}`, {
+      method: 'DELETE',
+    }),
+
+  leaveGroup: (groupId: number) =>
+    request<{ groups: FixedGroup[] }>(`/groups/${groupId}/leave`, {
+      method: 'POST',
+    }),
+
+  getInvites: () => request<{ invites: GroupInviteItem[] }>('/invites'),
+
+  acceptInvite: (inviteId: number) =>
+    request<{ accepted: boolean; groups: FixedGroup[] }>(`/invites/${inviteId}/accept`, {
+      method: 'POST',
+    }),
+
+  declineInvite: (inviteId: number) =>
+    request<{ declined: boolean }>(`/invites/${inviteId}/decline`, {
+      method: 'POST',
+    }),
+
+  getMatchmakingStatus: () =>
+    request<{ searching: boolean; queueCount: number; groupId: number | null }>(
+      '/matchmaking/status'
+    ),
+
+  startMatchmaking: (groupId: number) =>
+    request<{
+      searching: boolean;
+      algorithm: string;
+      k: number;
+      queueCount: number;
+      invitesSent: number;
+      matchesFound: Array<{
+        userId: number;
+        displayName: string;
+        compatibility: number;
+        knnDistance: number;
+      }>;
+    }>('/matchmaking/search', {
+      method: 'POST',
+      body: JSON.stringify({ groupId }),
+    }),
+
+  cancelMatchmaking: () =>
+    request<{ searching: boolean; queueCount: number }>('/matchmaking/cancel', {
+      method: 'DELETE',
+    }),
+
+  getMatches: () => request<{ matches: MatchRecord[] }>('/matches'),
+
+  createMatch: (payload: {
+    result: 'VITÓRIA' | 'DERROTA';
+    score: string;
+    agent: string;
+    rrDelta: number;
+    teammates: Array<{ id: number; name: string; agent: string }>;
+  }) =>
+    request<{ id: number }>('/matches', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitReview: (payload: {
+    matchId: number;
+    targetUserId: number;
+    rating: number;
+    tags: string[];
+    comment?: string;
+  }) =>
+    request<{ reputationScore: number; reviewCount: number }>('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getReports: () => request<{ reports: ReportRecord[] }>('/reports'),
+
+  createReport: (payload: { targetUserId: number; reason: string; description: string }) =>
+    request<{ id: number; deadlineAt: string }>('/reports', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  resolveReport: (reportId: number, status: 'PROCEDENTE' | 'ARQUIVADA') =>
+    request<{ ok: boolean }>(`/reports/${reportId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  getNotifications: () =>
+    request<{ notifications: AvailabilityNotification[] }>('/notifications'),
+
+  readAllNotifications: () =>
+    request<{ ok: boolean }>('/notifications/read-all', { method: 'POST' }),
+};

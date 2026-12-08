@@ -1,0 +1,464 @@
+import React, { useState } from 'react';
+import { X, Copy, Check, Star, Flag, UserPlus } from 'lucide-react';
+import { RankBadge } from './RankBadge';
+import type { MatchRecord, UserProfile } from '../types';
+import { api } from '../services/api';
+
+interface PlayerProfileModalProps {
+  player: UserProfile;
+  currentUserId: number;
+  matches: MatchRecord[];
+  alreadyInGroup: boolean;
+  inviteSent?: boolean;
+  onClose: () => void;
+  onInvite: () => void;
+  onUpdated: () => void;
+}
+
+export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
+  player,
+  currentUserId,
+  matches,
+  alreadyInGroup,
+  inviteSent = false,
+  onClose,
+  onInvite,
+  onUpdated,
+}) => {
+  const [tab, setTab] = useState<'perfil' | 'avaliar' | 'denunciar'>('perfil');
+  const [copiedField, setCopiedField] = useState<'riot' | 'discord' | null>(null);
+
+  const [selectedMatchId, setSelectedMatchId] = useState<number>(matches[0]?.id || 0);
+  const [rating, setRating] = useState(5);
+  const [reviewTags, setReviewTags] = useState<string[]>(['Bom Comunicador']);
+  const [comment, setComment] = useState('');
+
+  const [reason, setReason] = useState('Comportamento Tóxico em Call');
+  const [description, setDescription] = useState('');
+
+  const [feedback, setFeedback] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const isSelf = player.id === currentUserId;
+
+  function copyText(text: string, field: 'riot' | 'discord') {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 1800);
+  }
+
+  async function handleReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedMatchId) {
+      setError('Registre uma partida antes de avaliar um parceiro.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      await api.submitReview({
+        matchId: selectedMatchId,
+        targetUserId: player.id,
+        rating,
+        tags: reviewTags,
+        comment,
+      });
+      setFeedback('Avaliação registrada e reputação recalculada!');
+      onUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar avaliação');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleReport(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      await api.createReport({
+        targetUserId: player.id,
+        reason,
+        description,
+      });
+      setFeedback('Denúncia enviada para moderação (prazo de atendimento: 48h).');
+      setDescription('');
+      onUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao registrar denúncia');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-[560px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+          <div className="flex items-center gap-3">
+            <img
+              src={
+                player.discordAvatarUrl ||
+                `/assets/agents/icon-${player.avatarAgent || 'omen'}.png`
+              }
+              alt={player.displayName}
+              className="w-11 h-11 rounded-[4px] object-cover border border-[#3B5570]"
+            />
+            <div>
+              <div className="text-[16px] font-bold text-white">{player.displayName}</div>
+              <div className="text-[12px] text-[#A2B6C9] flex items-center gap-2">
+                <RankBadge rankTier={player.rankTier} size="xs" />
+                {!isSelf && (
+                  <span className="text-[#2DD4A0] font-semibold">
+                    • {player.compatibility ?? 85}% compatível (KNN)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded hover:bg-[#182838] text-[#9FB2C5] hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="px-5 pt-3 flex items-center gap-2 border-b border-[#1A2B3C]">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('perfil');
+              setError('');
+              setFeedback('');
+            }}
+            className={`pb-2.5 px-2 text-[12px] font-display font-bold uppercase tracking-[0.05em] border-b-2 cursor-pointer ${
+              tab === 'perfil'
+                ? 'border-[#FF4655] text-white'
+                : 'border-transparent text-[#8599AD] hover:text-white'
+            }`}
+          >
+            Perfil & Contato
+          </button>
+          {!isSelf && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('avaliar');
+                  setError('');
+                  setFeedback('');
+                }}
+                className={`pb-2.5 px-2 text-[12px] font-display font-bold uppercase tracking-[0.05em] border-b-2 cursor-pointer ${
+                  tab === 'avaliar'
+                    ? 'border-[#2DD4A0] text-white'
+                    : 'border-transparent text-[#8599AD] hover:text-white'
+                }`}
+              >
+                Avaliar Parceiro (F05)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('denunciar');
+                  setError('');
+                  setFeedback('');
+                }}
+                className={`pb-2.5 px-2 text-[12px] font-display font-bold uppercase tracking-[0.05em] border-b-2 cursor-pointer ${
+                  tab === 'denunciar'
+                    ? 'border-[#FBBF24] text-white'
+                    : 'border-transparent text-[#8599AD] hover:text-white'
+                }`}
+              >
+                Denunciar (F06)
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="p-5">
+          {error && (
+            <div className="mb-3 px-3 py-2 rounded bg-[#FF4655]/15 border border-[#FF4655]/50 text-[12px] text-[#FF99A1]">
+              {error}
+            </div>
+          )}
+          {feedback && (
+            <div className="mb-3 px-3 py-2 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/45 text-[12px] text-[#7EF0CB]">
+              {feedback}
+            </div>
+          )}
+
+          {tab === 'perfil' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {[
+                  ['K/D', player.kdRatio.toFixed(2)],
+                  ['Win Rate', `${player.winRate.toFixed(1)}%`],
+                  ['ADR', player.adr.toFixed(1)],
+                  ['Reputação', `★ ${player.reputationScore.toFixed(1)}`],
+                ].map(([label, val]) => (
+                  <div key={label} className="rounded bg-[#121D29] border border-[#223548] p-2.5">
+                    <div className="text-[10px] uppercase text-[#8398AD]">{label}</div>
+                    <div className="text-[15px] font-bold text-white mt-0.5">{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              {!isSelf && player.knnBreakdown && (
+                <div className="rounded bg-[#101A24] border border-[#203345] p-3">
+                  <div className="text-[10px] font-display font-bold uppercase tracking-[0.06em] text-[#2DD4A0] mb-2">
+                    Detalhamento KNN (Distância: {player.knnDistance?.toFixed(3)})
+                  </div>
+                  <div className="grid grid-cols-5 gap-2 text-center text-[11px]">
+                    {[
+                      ['Elo', player.knnBreakdown.elo],
+                      ['Perf.', player.knnBreakdown.desempenho],
+                      ['Objetivo', player.knnBreakdown.objetivo],
+                      ['Horário', player.knnBreakdown.horario],
+                      ['Estilo', player.knnBreakdown.estilo],
+                    ].map(([k, v]) => (
+                      <div key={String(k)} className="rounded bg-[#152230] py-1.5 px-1">
+                        <div className="text-[9px] text-[#8499AE] uppercase">{k}</div>
+                        <div className="font-bold text-white">{v}%</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded bg-[#121D29] border border-[#223548] p-3.5 space-y-2.5">
+                <div className="text-[11px] font-display font-bold uppercase tracking-[0.05em] text-[#9FB2C5]">
+                  Contatos para Combinar Partida (NF03)
+                </div>
+
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-[#889CB0]">Riot ID:</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(player.riotId || player.displayName, 'riot')}
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
+                  >
+                    <span>{player.riotId || 'Não informado'}</span>
+                    {player.riotId &&
+                      (copiedField === 'riot' ? (
+                        <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
+                      ))}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-[#889CB0]">Discord:</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(player.discordHandle || '', 'discord')}
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#5865F2] cursor-pointer"
+                  >
+                    <span>{player.discordHandle || 'Não informado'}</span>
+                    {player.discordHandle &&
+                      (copiedField === 'discord' ? (
+                        <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
+                      ))}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="text-[#889CB0]">Origem dos dados:</span>
+                  <span className="text-[#C8D5E3]">{player.trackerSource}</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {player.tags.map((t) => (
+                  <span
+                    key={t}
+                    className="px-2.5 py-0.5 rounded-full bg-[#162332] border border-[#283B4E] text-[11px] text-[#C8D5E3]"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              {!isSelf && (
+                <div className="flex gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={alreadyInGroup || inviteSent}
+                    onClick={onInvite}
+                    className={`flex-1 h-9 rounded-[3px] font-display font-bold text-[12px] uppercase tracking-[0.05em] inline-flex items-center justify-center gap-2 cursor-pointer ${
+                      alreadyInGroup
+                        ? 'bg-[#2DD4A0]/15 border border-[#2DD4A0]/45 text-[#2DD4A0]'
+                        : inviteSent
+                          ? 'bg-[#1B2B3C] border border-[#324D68] text-[#9EB5CC]'
+                          : 'bg-[#FF3D4E] hover:bg-[#FF5261] text-white'
+                    }`}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>
+                      {alreadyInGroup
+                        ? 'Já está no grupo ativo'
+                        : inviteSent
+                          ? 'Convite pendente enviado'
+                          : 'Enviar Convite para Grupo'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'avaliar' && (
+            <form onSubmit={handleReview} className="space-y-3.5">
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1">
+                  Partida Registrada (1 avaliação por parceiro/partida)
+                </label>
+                <select
+                  value={selectedMatchId}
+                  onChange={(e) => setSelectedMatchId(Number(e.target.value))}
+                  className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-[12px] text-white"
+                >
+                  {matches.length === 0 ? (
+                    <option value={0}>Nenhuma partida registrada</option>
+                  ) : (
+                    matches.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        #{m.id} • {m.result} ({m.score}) • {m.agent}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1.5">
+                  Nota de Convivência e Comunicação
+                </label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setRating(n)}
+                      className="p-1.5 rounded bg-[#131F2C] border border-[#293F54] cursor-pointer"
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          n <= rating ? 'fill-[#FBBF24] text-[#FBBF24]' : 'text-[#4D6379]'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1.5">
+                  Características observadas
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Bom Comunicador', 'Respeitoso', 'Focado em Objetivos', 'Calmo'].map((tag) => {
+                    const active = reviewTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() =>
+                          setReviewTags((prev) =>
+                            active ? prev.filter((t) => t !== tag) : [...prev, tag]
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                          active
+                            ? 'bg-[#2DD4A0]/20 border-[#2DD4A0] text-[#5DE2BA]'
+                            : 'bg-[#131F2C] border-[#293F54] text-[#9FB2C5]'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1">
+                  Comentário (opcional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Call limpa e ótima leitura de jogo."
+                  className="w-full p-2.5 rounded bg-[#131F2C] border border-[#293F54] text-[12px] text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full h-9 rounded bg-[#2DD4A0] text-[#0A1017] font-display font-bold text-[12px] uppercase tracking-[0.05em] cursor-pointer"
+              >
+                {submitting ? 'SALVANDO...' : 'ENVIAR AVALIAÇÃO'}
+              </button>
+            </form>
+          )}
+
+          {tab === 'denunciar' && (
+            <form onSubmit={handleReport} className="space-y-3.5">
+              <div className="flex items-center gap-2 text-[12px] text-[#FCD34D] bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded px-3 py-2">
+                <Flag className="w-4 h-4 shrink-0" />
+                <span>
+                  Apenas denúncias procedentes afetam a reputação. Atendimento pela moderação em até 48h (NF04).
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1">Motivo</label>
+                <select
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-[12px] text-white"
+                >
+                  <option>Comportamento Tóxico em Call</option>
+                  <option>Abandono / AFK Intencional</option>
+                  <option>Atrapalhou Partida Propositalmente</option>
+                  <option>Dados Falsos de Perfil</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase text-[#92A6BA] mb-1">
+                  Descrição detalhada
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Descreva o ocorrido na partida..."
+                  className="w-full p-2.5 rounded bg-[#131F2C] border border-[#293F54] text-[12px] text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full h-9 rounded bg-[#FF3D4E] text-white font-display font-bold text-[12px] uppercase tracking-[0.05em] cursor-pointer"
+              >
+                {submitting ? 'REGISTRANDO...' : 'REGISTRAR DENÚNCIA'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

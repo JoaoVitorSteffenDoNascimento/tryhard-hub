@@ -1,0 +1,35 @@
+databases:
+  - name: tryhardhub-db
+    databaseName: tryhardhub
+    user: tryhardhub
+    plan: free
+
+services:
+  - type: web
+    name: tryhardhub
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tryhardhub-db
+          property: connectionString
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: TRYHARD_EMBEDDED_PG
+        value: "false"
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: PARSEBOT_API_KEY
+        sync: false
+      - key: PARSEBOT_TRACKER_ENDPOINT
+        sync: false
+      - key: HENRIKDEV_API_KEY
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false

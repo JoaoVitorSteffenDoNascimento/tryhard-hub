@@ -1,0 +1,547 @@
+import React, { useState } from 'react';
+import { Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
+import { TopNavbar } from '../components/TopNavbar';
+import { Footer } from '../components/Footer';
+import type { AppRoute, GameCode, UserProfile } from '../types';
+import { api } from '../services/api';
+
+interface RegisterPageProps {
+  onNavigate: (route: AppRoute) => void;
+  onAuthenticated: (token: string, user: UserProfile) => void;
+}
+
+const CornerBrackets: React.FC<{ color?: string }> = ({ color = 'border-[#4D6882]' }) => (
+  <>
+    <span className={`pointer-events-none absolute -top-px -left-px w-3 h-3 border-t-2 border-l-2 ${color}`} />
+    <span className={`pointer-events-none absolute -top-px -right-px w-3 h-3 border-t-2 border-r-2 ${color}`} />
+    <span className={`pointer-events-none absolute -bottom-px -left-px w-3 h-3 border-b-2 border-l-2 ${color}`} />
+    <span className={`pointer-events-none absolute -bottom-px -right-px w-3 h-3 border-b-2 border-r-2 ${color}`} />
+  </>
+);
+
+export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthenticated }) => {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Passo 01
+  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPass1, setShowPass1] = useState(false);
+  const [showPass2, setShowPass2] = useState(false);
+  const [acceptedLgpd, setAcceptedLgpd] = useState(true);
+
+  // Passo 02
+  const [game, setGame] = useState<GameCode>('VALORANT');
+  const [riotId, setRiotId] = useState('');
+  const [discordHandle, setDiscordHandle] = useState('');
+  const [rankTier, setRankTier] = useState('Diamante II');
+
+  // Passo 03
+  const [objective, setObjective] = useState('Subir de Elo / Tryhard');
+  const [schedule, setSchedule] = useState('Noite (19h – 23h)');
+  const [partyMode, setPartyMode] = useState<'solo' | 'duo' | 'grupo'>('grupo');
+  const [commDiscord, setCommDiscord] = useState(true);
+  const [commMic, setCommMic] = useState(true);
+  const [styleCalm, setStyleCalm] = useState(true);
+  const [styleNoToxic, setStyleNoToxic] = useState(true);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  function handleStep1Next(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (!displayName.trim() || !email.trim() || !password) {
+      setError('Preencha nome de exibição, e-mail e senha.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('As senhas não conferem.');
+      return;
+    }
+    if (!acceptedLgpd) {
+      setError('É necessário concordar com os Termos de Uso e LGPD.');
+      return;
+    }
+    if (!riotId) setRiotId(displayName.trim());
+    setStep(2);
+  }
+
+  async function handleFinish(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.register({
+        displayName: displayName.trim(),
+        email: email.trim(),
+        password,
+        riotId: riotId.trim() || displayName.trim(),
+        discordHandle: discordHandle.trim(),
+        game,
+        rankTier,
+        objective,
+        schedule,
+        partyMode,
+        commDiscord,
+        commMic,
+        styleCalm,
+        styleNoToxic,
+      });
+      onAuthenticated(res.token, res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao criar conta');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const stepsMeta = [
+    {
+      num: '01',
+      id: 1 as const,
+      title: 'DADOS DA CONTA',
+      sub: 'Nome de exibição, e-mail e senha',
+    },
+    {
+      num: '02',
+      id: 2 as const,
+      title: 'CONECTAR SERVIÇOS',
+      sub: 'Discord e Tracker.gg — opcional',
+    },
+    {
+      num: '03',
+      id: 3 as const,
+      title: 'PREFERÊNCIAS DE JOGO',
+      sub: 'Objetivo, horários e convivência',
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col tactical-bg relative overflow-hidden">
+      <TopNavbar mode="auth-register" currentRoute="register" onNavigate={onNavigate} />
+
+      <main className="flex-1 flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[830px] grid grid-cols-1 md:grid-cols-[1fr_1.03fr] gap-5 items-stretch">
+          {/* Card Esquerdo: Stepper vertical exato à Imagem 4 */}
+          <section className="relative bg-[#0D1620]/90 border border-[#233649] p-8 flex flex-col justify-between overflow-hidden">
+            <CornerBrackets color="border-[#3E5871]" />
+
+            <svg
+              className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
+              viewBox="0 0 400 480"
+              fill="none"
+            >
+              <path d="M235 0 V95 L295 155 V265 L350 320 H400" stroke="#4D7094" strokeWidth="1" />
+              <path d="M300 0 V70 L360 130 H400" stroke="#4D7094" strokeWidth="1" />
+              <path d="M40 240 V350 L95 405 V480" stroke="#4D7094" strokeWidth="1" />
+            </svg>
+
+            <div className="relative z-10">
+              <BrandLogo size="lg" showWordmark={false} />
+
+              <h1 className="mt-7 font-display font-bold text-[36px] leading-[1.03] tracking-[0.02em] uppercase text-white">
+                CRIE SUA CONTA
+              </h1>
+
+              <p className="mt-3 text-[13px] leading-[1.55] text-[#9EB1C3] max-w-[300px]">
+                Comece criando seu acesso padrão na plataforma. As integrações opcionais vêm logo em seguida.
+              </p>
+
+              <div className="mt-8 relative">
+                {/* Linha vertical pontilhada conectando os 3 passos */}
+                <span className="absolute left-3.5 top-5 bottom-5 border-l border-dashed border-[#344A60]" />
+
+                <div className="space-y-6 relative">
+                  {stepsMeta.map((s) => {
+                    const isActive = step === s.id;
+                    const isDone = step > s.id;
+                    return (
+                      <div key={s.num} className="flex items-start gap-3.5">
+                        <span
+                          className={`w-7 h-7 rounded-[2px] flex items-center justify-center font-display font-bold text-[12px] shrink-0 relative z-10 ${
+                            isActive
+                              ? 'bg-[#FF3D4E] text-white shadow-[0_0_12px_rgba(255,61,78,0.5)]'
+                              : isDone
+                                ? 'bg-[#2DD4A0] text-[#0A1017]'
+                                : 'bg-[#223140] text-[#9EB1C3]'
+                          }`}
+                        >
+                          {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : s.num}
+                        </span>
+                        <div className="leading-tight pt-0.5">
+                          <div
+                            className={`font-display font-bold text-[14px] tracking-[0.04em] uppercase ${
+                              isActive ? 'text-white' : 'text-[#9FB2C4]'
+                            }`}
+                          >
+                            {s.title}
+                          </div>
+                          <div className="text-[11px] text-[#7D91A5] mt-0.5">{s.sub}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Card Direito: Formulário por passo */}
+          <section className="relative bg-[#0D1620]/95 border border-[#2A4258] p-1.5">
+            <CornerBrackets color="border-[#527494]" />
+            <div className="border border-[#1A2B3B] bg-[#0E1722]/95 p-7 h-full flex flex-col justify-center">
+              {error && (
+                <div className="mb-3 px-3 py-2 rounded bg-[#FF4655]/15 border border-[#FF4655]/50 text-[12px] text-[#FF99A1]">
+                  {error}
+                </div>
+              )}
+
+              {step === 1 && (
+                <form onSubmit={handleStep1Next} className="space-y-3.5">
+                  <div>
+                    <h2 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white">
+                      CRIAR CONTA
+                    </h2>
+                    <p className="text-[12px] text-[#8FA2B5] mt-0.5">
+                      Preencha seus dados básicos para acessar o Tryhard Hub
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      NOME DE EXIBIÇÃO (NICK)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Steffen#BR1"
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      E-MAIL
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="steffen@tryhardhub.com"
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      SENHA
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPass1 ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full h-10 pl-3 pr-10 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass1((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8DA2B6] hover:text-white cursor-pointer"
+                      >
+                        {showPass1 ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      CONFIRMAR SENHA
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPass2 ? 'text' : 'password'}
+                        required
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full h-10 pl-3 pr-10 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass2((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8DA2B6] hover:text-white cursor-pointer"
+                      >
+                        {showPass2 ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setAcceptedLgpd((v) => !v)}
+                    className="flex items-center gap-2 text-[11px] text-[#C8D5E3] pt-0.5 cursor-pointer text-left"
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 ${
+                        acceptedLgpd
+                          ? 'bg-white border-white text-[#0D1620]'
+                          : 'bg-[#131F2C] border-[#385068]'
+                      }`}
+                    >
+                      {acceptedLgpd && <Check className="w-3 h-3 stroke-[3]" />}
+                    </span>
+                    <span>Li e concordo com os Termos de Uso e Política de Privacidade (LGPD)</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase shadow-[0_6px_22px_rgba(255,61,78,0.28)] transition cursor-pointer mt-1"
+                  >
+                    CRIAR CONTA E AVANÇAR
+                  </button>
+
+                  <p className="pt-1 text-center text-[11px] text-[#90A4B8]">
+                    Já possui uma conta?{' '}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('login')}
+                      className="text-white underline hover:text-[#FF4655] cursor-pointer"
+                    >
+                      Entrar
+                    </button>
+                  </p>
+                </form>
+              )}
+
+              {step === 2 && (
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-[#8FA2B5] hover:text-white cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao passo 01
+                  </button>
+
+                  <div>
+                    <h2 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white">
+                      CONECTAR SERVIÇOS
+                    </h2>
+                    <p className="text-[12px] text-[#8FA2B5] mt-0.5">
+                      Vincule Riot ID (ParseBot) e Discord ou informe seu elo manualmente
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      JOGO PRINCIPAL
+                    </label>
+                    <select
+                      value={game}
+                      onChange={(e) => setGame(e.target.value as GameCode)}
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                    >
+                      <option value="VALORANT">Valorant (Tracker.gg via ParseBot)</option>
+                      <option value="CS2">Counter-Strike 2 (Beta)</option>
+                      <option value="LOL">League of Legends (Beta)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      RIOT ID / TRACKER.GG (OPCIONAL)
+                    </label>
+                    <input
+                      type="text"
+                      value={riotId}
+                      onChange={(e) => setRiotId(e.target.value)}
+                      placeholder="Ex: Steffen#BR1"
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      DISCORD (OPCIONAL)
+                    </label>
+                    <input
+                      type="text"
+                      value={discordHandle}
+                      onChange={(e) => setDiscordHandle(e.target.value)}
+                      placeholder="Ex: steffen_vitor"
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      ELO / CLASSIFICAÇÃO ATUAL (FALLBACK)
+                    </label>
+                    <select
+                      value={rankTier}
+                      onChange={(e) => setRankTier(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                    >
+                      {[
+                        'Ouro III',
+                        'Platina I',
+                        'Platina II',
+                        'Platina III',
+                        'Diamante I',
+                        'Diamante II',
+                        'Diamante III',
+                        'Ascendente I',
+                        'Ascendente II',
+                        'Imortal I',
+                      ].map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase cursor-pointer"
+                  >
+                    AVANÇAR PARA PREFERÊNCIAS
+                  </button>
+                </div>
+              )}
+
+              {step === 3 && (
+                <form onSubmit={handleFinish} className="space-y-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-[#8FA2B5] hover:text-white cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao passo 02
+                  </button>
+
+                  <div>
+                    <h2 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white">
+                      PREFERÊNCIAS DE JOGO
+                    </h2>
+                    <p className="text-[12px] text-[#8FA2B5] mt-0.5">
+                      Defina como você prefere jogar (F02) e seu estilo de convivência
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                      OBJETIVO PRINCIPAL
+                    </label>
+                    <select
+                      value={objective}
+                      onChange={(e) => setObjective(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                    >
+                      <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
+                      <option value="Competitivo Casual">Competitivo Casual</option>
+                      <option value="Diversão / Sem Pressão">Diversão / Sem Pressão</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                        FORMA DE JOGAR (F02)
+                      </label>
+                      <select
+                        value={partyMode}
+                        onChange={(e) => setPartyMode(e.target.value as 'solo' | 'duo' | 'grupo')}
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      >
+                        <option value="grupo">Em Grupo (5v5)</option>
+                        <option value="duo">Em Dupla (Duo)</option>
+                        <option value="solo">Sozinho (Solo)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#92A6BA] mb-1.5">
+                        HORÁRIO PREFERIDO
+                      </label>
+                      <select
+                        value={schedule}
+                        onChange={(e) => setSchedule(e.target.value)}
+                        className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
+                      >
+                        <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
+                        <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
+                        <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[12px] text-[#C8D5E3]">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={commDiscord}
+                        onChange={(e) => setCommDiscord(e.target.checked)}
+                        className="accent-[#FF4655]"
+                      />
+                      Discord
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={commMic}
+                        onChange={(e) => setCommMic(e.target.checked)}
+                        className="accent-[#FF4655]"
+                      />
+                      Microfone Ativo
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={styleCalm}
+                        onChange={(e) => setStyleCalm(e.target.checked)}
+                        className="accent-[#FF4655]"
+                      />
+                      Calmo / Tranquilo
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={styleNoToxic}
+                        onChange={(e) => setStyleNoToxic(e.target.checked)}
+                        className="accent-[#FF4655]"
+                      />
+                      Sem Toxicidade
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase cursor-pointer disabled:opacity-60"
+                  >
+                    {loading ? 'FINALIZANDO...' : 'CONCLUIR CADASTRO E ENTRAR'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+};

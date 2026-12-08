@@ -1,0 +1,157 @@
+import React from 'react';
+import { ChevronRight, CheckCircle2, Users } from 'lucide-react';
+import type { AvailabilityNotification, FixedGroup } from '../types';
+
+interface SavedGroupsCardProps {
+  groups: FixedGroup[];
+  notifications: AvailabilityNotification[];
+  subtitle?: string;
+  onOpenLobby: (groupId: number) => void;
+  onInviteToGroup: (groupId: number) => void;
+  onCreateGroup: () => void;
+}
+
+export const SavedGroupsCard: React.FC<SavedGroupsCardProps> = ({
+  groups,
+  notifications,
+  subtitle,
+  onOpenLobby,
+  onInviteToGroup,
+  onCreateGroup,
+}) => {
+  return (
+    <div className="flex flex-col gap-3.5">
+      {/* Card MEUS GRUPOS SALVOS */}
+      <section className="hud-panel rounded-[6px] p-4">
+        <div className="mb-3">
+          <h2 className="font-display font-bold text-[15px] tracking-[0.04em] uppercase text-white">
+            MEUS GRUPOS SALVOS
+          </h2>
+          {subtitle && <p className="text-[11px] text-[#8396A8] mt-0.5">{subtitle}</p>}
+        </div>
+
+        <div className="space-y-3">
+          {groups.map((group) => {
+            const slots = Array.from({ length: group.maxSize }, (_, i) =>
+              group.members.find((m) => m.slotIndex === i + 1)
+            );
+            const showAvatars = group.name.toUpperCase() !== 'TIME SCRIM';
+            const showInviteBtn = group.name.toUpperCase() === 'SQUAD NOITE' || group.members.length < group.maxSize;
+            const isMinimalScrim = group.name.toUpperCase() === 'TIME SCRIM';
+
+            return (
+              <div
+                key={group.id}
+                className="rounded-[4px] bg-[#121D29]/90 border border-[#213346] p-3"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenLobby(group.id)}
+                    className="font-display font-bold text-[14px] tracking-[0.04em] uppercase text-white hover:text-[#FF4655] transition cursor-pointer text-left"
+                  >
+                    {group.name.toUpperCase()} [{group.members.length}/{group.maxSize}]
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLobby(group.id)}
+                    className="text-[#889CB0] hover:text-white cursor-pointer"
+                    aria-label={`Abrir ${group.name}`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {showAvatars && (
+                  <div className="flex items-center gap-1.5 mb-2.5">
+                    {slots.map((member, idx) =>
+                      member ? (
+                        <img
+                          key={member.user.id}
+                          src={`/assets/agents/icon-${member.user.avatarAgent || 'omen'}.png`}
+                          alt={member.user.displayName}
+                          title={`${member.user.displayName} (${member.roleLabel})`}
+                          className="w-8 h-8 rounded-full object-cover border border-[#38526B] bg-[#0B121A]"
+                        />
+                      ) : (
+                        <span
+                          key={`empty-${idx}`}
+                          className="w-8 h-8 rounded-full border border-dashed border-[#344A61] bg-[#0D1620]/60"
+                        />
+                      )
+                    )}
+                  </div>
+                )}
+
+                <div className="text-[11px] text-[#9EB1C4] mb-2.5">
+                  Sinergia: <span className="text-[#2DD4A0] font-semibold">{group.synergy}%</span>
+                  {group.scheduleLabel && !isMinimalScrim && group.name.toUpperCase() === 'SQUAD NOITE' && (
+                    <span className="text-[#8DA2B6]"> • {group.scheduleLabel}</span>
+                  )}
+                </div>
+
+                {!isMinimalScrim && (
+                  <div className={`grid gap-2 ${showInviteBtn && group.members.length < group.maxSize ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenLobby(group.id)}
+                      className="h-8 rounded-[3px] bg-[#162433] hover:bg-[#1E3145] border border-[#2B4055] text-[12px] font-medium text-[#E4ECF3] transition cursor-pointer"
+                    >
+                      Abrir Lobby
+                    </button>
+                    {showInviteBtn && group.members.length < group.maxSize && (
+                      <button
+                        type="button"
+                        onClick={() => onInviteToGroup(group.id)}
+                        className="h-8 rounded-[3px] bg-[#162433] hover:bg-[#1E3145] border border-[#2B4055] text-[12px] font-medium text-[#E4ECF3] transition cursor-pointer"
+                      >
+                        Convidar
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onCreateGroup}
+          className="mt-3 w-full h-9 rounded-[4px] bg-[#14212F] hover:bg-[#1A2B3D] border border-[#283C51] font-display font-bold text-[12px] tracking-[0.06em] uppercase text-[#DDE7F0] transition cursor-pointer"
+        >
+          + CRIAR NOVO GRUPO SALVO
+        </button>
+      </section>
+
+      {/* Card NOTIFICAÇÕES DE DISPONIBILIDADE [F10] */}
+      <section className="hud-panel rounded-[6px] p-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <h3 className="font-display font-bold text-[14px] tracking-[0.04em] uppercase text-white">
+            NOTIFICAÇÕES DE DISPONIBILIDADE
+          </h3>
+          <span className="px-1.5 py-0.5 rounded bg-[#182635] border border-[#283B4F] text-[10px] font-semibold text-[#91A6BA]">
+            F10
+          </span>
+        </div>
+
+        <div className="space-y-2 text-[12px]">
+          {notifications.length === 0 ? (
+            <p className="text-[#7D93A8]">Nenhuma notificação de disponibilidade no momento.</p>
+          ) : (
+            notifications.slice(0, 3).map((n, i) => (
+              <div key={n.id} className="flex items-start gap-2 text-[#C8D5E3]">
+                {i === 0 ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#2DD4A0] shrink-0 mt-0.5" />
+                ) : (
+                  <Users className="w-4 h-4 text-[#2DD4A0] shrink-0 mt-0.5" />
+                )}
+                <span>{n.message}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};

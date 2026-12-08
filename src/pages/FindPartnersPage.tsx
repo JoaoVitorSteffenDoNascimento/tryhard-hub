@@ -1,0 +1,375 @@
+import React, { useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { RankBadge } from '../components/RankBadge';
+import { SavedGroupsCard } from '../components/SavedGroupsCard';
+import type { AvailabilityNotification, FixedGroup, GameCode, UserProfile } from '../types';
+
+export interface PartnerFilters {
+  objective: string;
+  eloRange: string;
+  schedule: string;
+  discord: boolean;
+  mic: boolean;
+  calm: boolean;
+  noToxic: boolean;
+  focused: boolean;
+}
+
+interface FindPartnersPageProps {
+  selectedGame: GameCode;
+  players: UserProfile[];
+  totalOnline: number;
+  activeGroup: FixedGroup;
+  groups: FixedGroup[];
+  notifications: AvailabilityNotification[];
+  invitedUserIds: Set<number>;
+  filters: PartnerFilters;
+  onApplyFilters: (filters: PartnerFilters) => void;
+  onClearFilters: () => void;
+  onInvitePlayer: (groupId: number, userId: number) => void;
+  onInspectPlayer: (user: UserProfile) => void;
+  onOpenLobby: (groupId: number) => void;
+  onCreateGroup: () => void;
+}
+
+const ELO_RANGES = [
+  { value: 'todos', label: 'Todos os Elos', minSlug: 'platina-3', maxSlug: 'radiante' },
+  { value: 'platina3-ascendente1', label: 'Platina III – Ascendente I', minSlug: 'platina-3', maxSlug: 'ascendente-1' },
+  { value: 'ouro1-platina2', label: 'Ouro I – Platina II', minSlug: 'ouro-1', maxSlug: 'platina-2' },
+  { value: 'diamante1-imortal1', label: 'Diamante I – Imortal I', minSlug: 'diamante-1', maxSlug: 'imortal-1' },
+];
+
+export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
+  selectedGame,
+  players,
+  totalOnline,
+  activeGroup,
+  groups,
+  notifications,
+  invitedUserIds,
+  filters,
+  onApplyFilters,
+  onClearFilters,
+  onInvitePlayer,
+  onInspectPlayer,
+  onOpenLobby,
+  onCreateGroup,
+}) => {
+  const [draft, setDraft] = useState<PartnerFilters>(filters);
+  const [eloDropdownOpen, setEloDropdownOpen] = useState(false);
+
+  const memberIds = new Set(activeGroup.members.map((m) => m.user.id));
+  const currentEloOption = ELO_RANGES.find((e) => e.value === draft.eloRange) || ELO_RANGES[0];
+
+  const CheckboxRow: React.FC<{
+    label: string;
+    checked: boolean;
+    onChange: (val: boolean) => void;
+  }> = ({ label, checked, onChange }) => (
+    <button
+      type="button"
+      onClick={() => onChange(!checked)}
+      className="flex items-center gap-2.5 text-[13px] text-[#DCE5EE] hover:text-white cursor-pointer w-full text-left"
+    >
+      <span
+        className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 transition ${
+          checked
+            ? 'bg-[#E8EEF4] border-[#E8EEF4] text-[#0D1620]'
+            : 'bg-[#121D29] border-[#385068]'
+        }`}
+      >
+        {checked && <Check className="w-3 h-3 stroke-[3]" />}
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+
+  return (
+    <div className="flex-1 w-full max-w-[1440px] mx-auto px-5 py-5">
+      <div className="mb-4">
+        <h1 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white leading-none">
+          BUSCAR PARCEIROS &nbsp;•&nbsp; {selectedGame}
+        </h1>
+        <p className="text-[12px] text-[#8FA2B5] mt-1">
+          Parceiros ordenados pelo algoritmo KNN com base em suas preferências, elo, estatísticas e objetivos
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr_305px] gap-4 items-start">
+        <aside className="hud-panel rounded-[6px] p-4">
+          <h2 className="font-display font-bold text-[15px] tracking-[0.04em] uppercase text-white mb-4">
+            FILTROS DE BUSCA
+          </h2>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                Objetivo
+              </label>
+              <div className="relative">
+                <select
+                  value={draft.objective}
+                  onChange={(e) => setDraft({ ...draft, objective: e.target.value })}
+                  className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
+                >
+                  <option value="Todos">Todos os Objetivos</option>
+                  <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
+                  <option value="Competitivo Casual">Competitivo Casual</option>
+                  <option value="Diversão">Diversão / Sem Pressão</option>
+                </select>
+                <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            <div className="relative">
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                Elo / Classificação
+              </label>
+              <button
+                type="button"
+                onClick={() => setEloDropdownOpen((v) => !v)}
+                className="w-full h-9 px-3 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white flex items-center justify-between cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <img
+                    src={`/assets/ranks/${currentEloOption.minSlug}.png`}
+                    alt=""
+                    className="w-4 h-4 object-contain"
+                  />
+                  <span>{currentEloOption.label}</span>
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#8DA2B6] shrink-0" />
+              </button>
+
+              {eloDropdownOpen && (
+                <div className="absolute left-0 right-0 top-[62px] rounded bg-[#101A25] border border-[#273D53] shadow-2xl py-1 z-30">
+                  {ELO_RANGES.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setDraft({ ...draft, eloRange: opt.value });
+                        setEloDropdownOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-left text-[12px] text-[#DCE6F0] hover:bg-[#1A2B3C] cursor-pointer"
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                Horário
+              </label>
+              <div className="relative">
+                <select
+                  value={draft.schedule}
+                  onChange={(e) => setDraft({ ...draft, schedule: e.target.value })}
+                  className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
+                >
+                  <option value="Todos">Qualquer Horário</option>
+                  <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
+                  <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
+                  <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
+                </select>
+                <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-medium text-[#C5D2DF] mb-2">Comunicação</div>
+              <div className="space-y-2">
+                <CheckboxRow
+                  label="Discord"
+                  checked={draft.discord}
+                  onChange={(v) => setDraft({ ...draft, discord: v })}
+                />
+                <CheckboxRow
+                  label="Microfone Ativo"
+                  checked={draft.mic}
+                  onChange={(v) => setDraft({ ...draft, mic: v })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-medium text-[#C5D2DF] mb-2">Estilo de Jogo</div>
+              <div className="space-y-2">
+                <CheckboxRow
+                  label="Calmo"
+                  checked={draft.calm}
+                  onChange={(v) => setDraft({ ...draft, calm: v })}
+                />
+                <CheckboxRow
+                  label="Sem Toxicidade"
+                  checked={draft.noToxic}
+                  onChange={(v) => setDraft({ ...draft, noToxic: v })}
+                />
+                <CheckboxRow
+                  label="Focado"
+                  checked={draft.focused}
+                  onChange={(v) => setDraft({ ...draft, focused: v })}
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => onApplyFilters(draft)}
+                className="flex-1 h-9 rounded-[3px] bg-[#E7EDF3] hover:bg-white text-[#0D1620] font-display font-bold text-[12px] tracking-[0.06em] uppercase transition cursor-pointer"
+              >
+                APLICAR FILTROS
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const clean: PartnerFilters = {
+                    objective: 'Todos',
+                    eloRange: 'todos',
+                    schedule: 'Todos',
+                    discord: false,
+                    mic: false,
+                    calm: false,
+                    noToxic: false,
+                    focused: false,
+                  };
+                  setDraft(clean);
+                  onClearFilters();
+                }}
+                className="text-[12px] text-[#9FB2C5] hover:text-white whitespace-nowrap px-1 cursor-pointer"
+              >
+                Limpar Filtros
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <section className="hud-panel rounded-[6px] p-4">
+          <h2 className="font-display font-bold text-[15px] tracking-[0.04em] uppercase text-white mb-3.5">
+            PARCEIROS COMPATÍVEIS ENCONTRADOS ({totalOnline} ONLINE)
+          </h2>
+
+          <div className="max-h-[615px] overflow-y-auto custom-scroll pr-1.5 space-y-3">
+            {players.length === 0 ? (
+              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-7 text-center text-[13px] text-[#93A7BA] space-y-1.5">
+                <div className="text-white font-semibold">Nenhum parceiro encontrado ainda</div>
+                <p className="text-[12px] text-[#7D92A7]">
+                  O banco de produção não possui usuários simulados. Assim que outros jogadores reais se cadastrarem no {selectedGame}, o algoritmo KNN exibirá os mais compatíveis aqui.
+                </p>
+              </div>
+            ) : (
+              players.map((player) => {
+                const alreadyInGroup = memberIds.has(player.id);
+                const inviteSent = invitedUserIds.has(player.id);
+                const icons =
+                  player.topAgentsIcons && player.topAgentsIcons.length > 0
+                    ? player.topAgentsIcons
+                    : [player.avatarAgent];
+
+                return (
+                  <article
+                    key={player.id}
+                    className="rounded-[4px] bg-[#121D29]/90 border border-[#22364A] hover:border-[#324E69] p-3.5 transition"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={
+                            player.discordAvatarUrl ||
+                            `/assets/agents/icon-${player.avatarAgent || 'omen'}.png`
+                          }
+                          alt={player.displayName}
+                          className="w-11 h-11 rounded-full object-cover border border-[#38526B] bg-[#0B121A] shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[15px] font-semibold text-white truncate">
+                            {player.displayName}
+                          </div>
+                          <div className="text-[12px] text-[#B7C7D6] flex items-center gap-1.5 flex-wrap">
+                            <RankBadge rankTier={player.rankTier} size="xs" />
+                            <span className="text-[#6E8499]">•</span>
+                            <span className="text-[#2DD4A0] font-semibold">
+                              Sinergia KNN: {player.compatibility ?? 85}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {icons.slice(0, 3).map((agentSlug, i) => (
+                          <img
+                            key={`${player.id}-ag-${i}`}
+                            src={`/assets/agents/icon-${agentSlug}.png`}
+                            alt={agentSlug}
+                            className="w-8 h-8 rounded-full object-cover border border-[#344B61] bg-[#0B121A]"
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {player.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-0.5 rounded-full bg-[#182534] border border-[#283B4E] text-[11px] text-[#C8D5E3]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        disabled={alreadyInGroup || inviteSent}
+                        onClick={() => onInvitePlayer(activeGroup.id, player.id)}
+                        className={`h-8 rounded-[3px] font-display font-bold text-[12px] tracking-[0.05em] uppercase transition cursor-pointer ${
+                          alreadyInGroup
+                            ? 'bg-[#2DD4A0]/15 border border-[#2DD4A0]/45 text-[#2DD4A0] cursor-default'
+                            : inviteSent
+                              ? 'bg-[#1B2B3C] border border-[#324D68] text-[#9EB5CC] cursor-default'
+                              : 'bg-[#E7EDF3] hover:bg-white text-[#0D1620]'
+                        }`}
+                      >
+                        {alreadyInGroup
+                          ? 'JÁ ESTÁ NO GRUPO ✓'
+                          : inviteSent
+                            ? 'CONVITE ENVIADO ✓'
+                            : 'CONVIDAR PARA GRUPO'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onInspectPlayer(player)}
+                        className="h-8 rounded-[3px] bg-[#131F2C] hover:bg-[#1C2D40] border border-[#2D4359] text-[#E4ECF4] font-display font-bold text-[12px] tracking-[0.05em] uppercase transition cursor-pointer"
+                      >
+                        VER PERFIL
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        <aside>
+          <SavedGroupsCard
+            groups={groups}
+            notifications={notifications}
+            onOpenLobby={onOpenLobby}
+            onInviteToGroup={(groupId) => {
+              const firstCandidate = players.find((p) => !memberIds.has(p.id));
+              if (firstCandidate) onInvitePlayer(groupId, firstCandidate.id);
+            }}
+            onCreateGroup={onCreateGroup}
+          />
+        </aside>
+      </div>
+    </div>
+  );
+};

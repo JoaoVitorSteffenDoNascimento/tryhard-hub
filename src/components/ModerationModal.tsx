@@ -1,0 +1,112 @@
+import React, { useEffect, useState } from 'react';
+import { X, ShieldAlert, CheckCircle2, Archive } from 'lucide-react';
+import type { ReportRecord } from '../types';
+import { api } from '../services/api';
+
+interface ModerationModalProps {
+  onClose: () => void;
+  onUpdated: () => void;
+}
+
+export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpdated }) => {
+  const [reports, setReports] = useState<ReportRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const res = await api.getReports();
+      setReports(res.reports);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function handleResolve(id: number, status: 'PROCEDENTE' | 'ARQUIVADA') {
+    await api.resolveReport(id, status);
+    await load();
+    onUpdated();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-[660px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-[#FBBF24]" />
+            <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+              Painel de Moderação • Fila de Denúncias (DP07 / SLA 48h)
+            </h2>
+          </div>
+          <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 max-h-[520px] overflow-y-auto custom-scroll space-y-3">
+          {loading ? (
+            <p className="text-[12px] text-[#8DA2B6]">Carregando fila de denúncias...</p>
+          ) : reports.length === 0 ? (
+            <p className="text-[12px] text-[#8DA2B6]">Nenhuma denúncia na fila.</p>
+          ) : (
+            reports.map((r) => (
+              <div
+                key={r.id}
+                className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3.5 text-[12px]"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="font-semibold text-white">
+                    #{r.id} • Denunciado: <span className="text-[#FF7884]">{r.target_name}</span>{' '}
+                    <span className="text-[#7E94A8] font-normal">(por {r.reporter_name})</span>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      r.status === 'PENDENTE'
+                        ? 'bg-[#FBBF24]/15 text-[#FCD34D] border border-[#FBBF24]/40'
+                        : r.status === 'PROCEDENTE'
+                          ? 'bg-[#FF4655]/15 text-[#FF8590] border border-[#FF4655]/40'
+                          : 'bg-[#64748B]/20 text-[#CBD5E1] border border-[#64748B]/40'
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                </div>
+
+                <div className="text-[#B8C7D6] font-medium mb-1">Motivo: {r.reason}</div>
+                <p className="text-[#8DA2B6] mb-2">{r.description}</p>
+                <div className="text-[11px] text-[#788D9F] flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Responsável: {r.assigned_moderator} • Prazo 48h:{' '}
+                    {new Date(r.deadline_at).toLocaleString('pt-BR')}
+                  </span>
+                  {r.status === 'PENDENTE' && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleResolve(r.id, 'PROCEDENTE')}
+                        className="px-2.5 py-1 rounded bg-[#FF3D4E] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3 h-3" /> Procedente (Penalizar)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleResolve(r.id, 'ARQUIVADA')}
+                        className="px-2.5 py-1 rounded bg-[#182738] border border-[#2C4257] text-[#C8D5E3] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Archive className="w-3 h-3" /> Arquivar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
