@@ -52,6 +52,7 @@ export interface UserProfile {
   privacyShowDiscord: boolean;
   trackerSource: string;
   trackerSyncedAt: string;
+  statsVerified?: boolean;
   kdRatio: number;
   winRate: number;
   wins: number;

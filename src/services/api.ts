@@ -107,7 +107,7 @@ export const api = {
 
   me: () => request<{ user: UserProfile }>('/auth/me'),
 
-  updateProfile: (payload: Partial<UserProfile>) =>
+  updateProfile: (payload: Partial<UserProfile> & { manualStats?: boolean }) =>
     request<{ user: UserProfile }>('/profile', {
       method: 'PUT',
       body: JSON.stringify(payload),

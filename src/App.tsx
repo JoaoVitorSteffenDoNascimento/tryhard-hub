@@ -510,6 +510,12 @@ export const App: React.FC = () => {
           notifications={notifications}
           onEditProfile={() => setEditProfileOpen(true)}
           onOpenVerifyRiot={() => setRiotVerifyOpen(true)}
+          onSaveManualStats={async (payload) => {
+            const res = await api.updateProfile({ ...payload, manualStats: true });
+            setUser(res.user);
+            await loadWorkspaceData(selectedGame, filters);
+            showToast('Estatísticas atualizadas (exibidas como Não verificado para outros jogadores).');
+          }}
           onSyncTracker={handleSyncTracker}
           onSelectMatch={(m) => setMatchModalTarget(m)}
           onOpenLobby={handleActivateGroup}

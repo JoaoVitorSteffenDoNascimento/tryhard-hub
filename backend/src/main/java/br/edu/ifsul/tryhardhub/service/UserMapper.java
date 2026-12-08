@@ -56,6 +56,13 @@ public class UserMapper {
         dto.put("privacyShowDiscord", Boolean.TRUE.equals(u.getPrivacyShowDiscord()));
         dto.put("trackerSource", u.getTrackerSource());
         dto.put("trackerSyncedAt", u.getTrackerSyncedAt().toString());
+        String srcLower = u.getTrackerSource() != null ? u.getTrackerSource().toLowerCase() : "";
+        boolean statsVerified = Boolean.TRUE.equals(u.getRiotVerified())
+                && !srcLower.isBlank()
+                && !srcLower.contains("declarado")
+                && !srcLower.contains("não verificado")
+                && !srcLower.contains("nao verificado");
+        dto.put("statsVerified", statsVerified);
         dto.put("kdRatio", u.getKdRatio());
         dto.put("winRate", u.getWinRate());
         dto.put("wins", u.getWins());

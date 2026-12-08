@@ -5,7 +5,7 @@ import type { UserProfile } from '../types';
 interface EditProfileModalProps {
   user: UserProfile;
   onClose: () => void;
-  onSave: (payload: Partial<UserProfile>) => Promise<void>;
+  onSave: (payload: Partial<UserProfile> & { manualStats?: boolean }) => Promise<void>;
 }
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClose, onSave }) => {
@@ -23,12 +23,27 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
   const [styleNoToxic, setStyleNoToxic] = useState(user.styleNoToxic);
   const [styleFocused, setStyleFocused] = useState(user.styleFocused);
   const [privacyShowDiscord, setPrivacyShowDiscord] = useState(user.privacyShowDiscord);
+  const [kdRatio, setKdRatio] = useState(String(user.kdRatio || 0));
+  const [winRate, setWinRate] = useState(String(user.winRate || 0));
+  const [adr, setAdr] = useState(String(user.adr || 0));
+  const [hsPct, setHsPct] = useState(String(user.hsPct || 0));
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
+      const nextKd = Number(kdRatio) || 0;
+      const nextWr = Number(winRate) || 0;
+      const nextAdr = Number(adr) || 0;
+      const nextHs = Number(hsPct) || 0;
+      const statsChanged =
+        rankTier !== user.rankTier ||
+        nextKd !== (user.kdRatio || 0) ||
+        nextWr !== (user.winRate || 0) ||
+        nextAdr !== (user.adr || 0) ||
+        nextHs !== (user.hsPct || 0);
+
       await onSave({
         displayName,
         riotId,
@@ -44,6 +59,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
         styleNoToxic,
         styleFocused,
         privacyShowDiscord,
+        ...(statsChanged
+          ? {
+              kdRatio: nextKd,
+              winRate: nextWr,
+              adr: nextAdr,
+              hsPct: nextHs,
+              manualStats: true,
+            }
+          : {}),
       });
       onClose();
     } finally {
@@ -194,6 +218,67 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
               <input type="checkbox" checked={styleFocused} onChange={(e) => setStyleFocused(e.target.checked)} className="accent-[#FF4655]" />
               Focado
             </label>
+          </div>
+
+          <div className="rounded bg-[#101A24] border border-[#24394E] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-display font-bold uppercase tracking-[0.04em] text-[#9EB2C5]">
+                Estatísticas Manuais
+              </span>
+              <span className="text-[10px] text-[#FCD34D]">
+                Exibidas como Não verificado até sincronizar Riot
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <div>
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">K/D</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="10"
+                  value={kdRatio}
+                  onChange={(e) => setKdRatio(e.target.value)}
+                  className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">Win Rate %</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={winRate}
+                  onChange={(e) => setWinRate(e.target.value)}
+                  className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">ADR</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="500"
+                  value={adr}
+                  onChange={(e) => setAdr(e.target.value)}
+                  className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[9px] uppercase text-[#8FA2B5] mb-1">HS %</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={hsPct}
+                  onChange={(e) => setHsPct(e.target.value)}
+                  className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Privacidade LGPD (NF05) */}

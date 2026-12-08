@@ -1,9 +1,51 @@
-import React, { useState } from 'react';
-import { Star, CheckCircle2, RefreshCw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Star, CheckCircle2, RefreshCw, Pencil } from 'lucide-react';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
 import { api } from '../services/api';
 import type { AvailabilityNotification, FixedGroup, MatchRecord, UserProfile } from '../types';
+
+const RANK_OPTIONS = [
+  'Ferro I', 'Ferro II', 'Ferro III',
+  'Bronze I', 'Bronze II', 'Bronze III',
+  'Prata I', 'Prata II', 'Prata III',
+  'Ouro I', 'Ouro II', 'Ouro III',
+  'Platina I', 'Platina II', 'Platina III',
+  'Diamante I', 'Diamante II', 'Diamante III',
+  'Ascendente I', 'Ascendente II', 'Ascendente III',
+  'Imortal I', 'Imortal II', 'Imortal III',
+  'Radiante',
+];
+
+const AGENT_OPTIONS: Array<{ slug: string; label: string }> = [
+  { slug: 'omen', label: 'Omen' },
+  { slug: 'jett', label: 'Jett' },
+  { slug: 'reyna', label: 'Reyna' },
+  { slug: 'sova', label: 'Sova' },
+  { slug: 'sage', label: 'Sage' },
+  { slug: 'raze', label: 'Raze' },
+  { slug: 'cypher', label: 'Cypher' },
+  { slug: 'killjoy', label: 'Killjoy' },
+  { slug: 'clove', label: 'Clove' },
+  { slug: 'viper', label: 'Viper' },
+  { slug: 'skye', label: 'Skye' },
+  { slug: 'phoenix', label: 'Phoenix' },
+  { slug: 'brimstone', label: 'Brimstone' },
+  { slug: 'chamber', label: 'Chamber' },
+  { slug: 'fade', label: 'Fade' },
+  { slug: 'gekko', label: 'Gekko' },
+  { slug: 'iso', label: 'Iso' },
+  { slug: 'neon', label: 'Neon' },
+  { slug: 'yoru', label: 'Yoru' },
+  { slug: 'breach', label: 'Breach' },
+  { slug: 'kayo', label: 'KAY/O' },
+  { slug: 'astra', label: 'Astra' },
+  { slug: 'harbor', label: 'Harbor' },
+  { slug: 'deadlock', label: 'Deadlock' },
+  { slug: 'vyse', label: 'Vyse' },
+  { slug: 'tejo', label: 'Tejo' },
+  { slug: 'waylay', label: 'Waylay' },
+];
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -12,6 +54,7 @@ interface ProfilePageProps {
   notifications: AvailabilityNotification[];
   onEditProfile: () => void;
   onOpenVerifyRiot: () => void;
+  onSaveManualStats: (payload: Partial<UserProfile>) => Promise<void>;
   onSyncTracker: () => Promise<{ synced: boolean; message: string; source: string }>;
   onSelectMatch: (match: MatchRecord) => void;
   onOpenLobby: (groupId: number) => void;
@@ -26,6 +69,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   notifications,
   onEditProfile,
   onOpenVerifyRiot,
+  onSaveManualStats,
   onSyncTracker,
   onSelectMatch,
   onOpenLobby,
@@ -35,6 +79,53 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [syncError, setSyncError] = useState('');
+
+  const [editingStats, setEditingStats] = useState(false);
+  const [savingStats, setSavingStats] = useState(false);
+  const [draftRank, setDraftRank] = useState(user.rankTier);
+  const [draftAgent, setDraftAgent] = useState(user.avatarAgent || 'omen');
+  const [draftKd, setDraftKd] = useState(String(user.kdRatio || 0));
+  const [draftWr, setDraftWr] = useState(String(user.winRate || 0));
+  const [draftWins, setDraftWins] = useState(String(user.wins || 0));
+  const [draftLosses, setDraftLosses] = useState(String(user.losses || 0));
+  const [draftAdr, setDraftAdr] = useState(String(user.adr || 0));
+  const [draftHs, setDraftHs] = useState(String(user.hsPct || 0));
+
+  useEffect(() => {
+    setDraftRank(user.rankTier);
+    setDraftAgent(user.avatarAgent || 'omen');
+    setDraftKd(String(user.kdRatio || 0));
+    setDraftWr(String(user.winRate || 0));
+    setDraftWins(String(user.wins || 0));
+    setDraftLosses(String(user.losses || 0));
+    setDraftAdr(String(user.adr || 0));
+    setDraftHs(String(user.hsPct || 0));
+  }, [user]);
+
+  async function handleSaveManualStatsSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingStats(true);
+    setSyncError('');
+    setSyncMessage('');
+    try {
+      await onSaveManualStats({
+        rankTier: draftRank,
+        avatarAgent: draftAgent,
+        kdRatio: Number(draftKd) || 0,
+        winRate: Number(draftWr) || 0,
+        wins: Number(draftWins) || 0,
+        losses: Number(draftLosses) || 0,
+        adr: Number(draftAdr) || 0,
+        hsPct: Number(draftHs) || 0,
+      });
+      setEditingStats(false);
+      setSyncMessage('Dados salvos! Exibidos como Não verificado até sincronizar com conta Riot verificada.');
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Erro ao salvar estatísticas.');
+    } finally {
+      setSavingStats(false);
+    }
+  }
 
   async function handleForceSync() {
     setSyncing(true);
@@ -236,14 +327,182 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </aside>
 
         <section className="hud-panel rounded-[6px] p-4">
-          <div className="mb-3.5">
-            <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight">
-              ESTATÍSTICAS DO TRACKER.GG ({user.game})
-            </h2>
-            <p className="text-[11px] text-[#8499AE]">
-              Fonte ativa: {user.trackerSource}
-            </p>
+          <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight">
+                  ESTATÍSTICAS DO TRACKER.GG ({user.game})
+                </h2>
+                {user.statsVerified ? (
+                  <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
+                    Verificado ✓
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/40 text-[10px] font-semibold text-[#FCD34D]">
+                    Não verificado
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-[#8499AE] mt-0.5">
+                Fonte ativa: {user.trackerSource}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setEditingStats((v) => !v)}
+              className="h-8 px-3 rounded-[3px] bg-[#131F2C] hover:bg-[#1B2C3E] border border-[#2D4257] text-[11px] font-display font-bold uppercase tracking-[0.04em] text-[#E4ECF4] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#FF4655]" />
+              <span>{editingStats ? 'Fechar Edição' : 'Preencher / Editar Stats'}</span>
+            </button>
           </div>
+
+          {editingStats && (
+            <form
+              onSubmit={handleSaveManualStatsSubmit}
+              className="mb-4 rounded-[4px] bg-[#101A24] border border-[#2B4157] p-3.5 space-y-3 text-[12px]"
+            >
+              <div className="text-[11px] text-[#FDE68A] bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded px-3 py-2">
+                Dados preenchidos manualmente aparecem para outros jogadores com o selo{' '}
+                <strong>Não verificado</strong> até você verificar sua conta Riot e sincronizar.
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    Ranking / Elo
+                  </label>
+                  <select
+                    value={draftRank}
+                    onChange={(e) => setDraftRank(e.target.value)}
+                    className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  >
+                    {RANK_OPTIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    Agente Principal
+                  </label>
+                  <select
+                    value={draftAgent}
+                    onChange={(e) => setDraftAgent(e.target.value)}
+                    className="w-full h-8 px-2 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  >
+                    {AGENT_OPTIONS.map((ag) => (
+                      <option key={ag.slug} value={ag.slug}>
+                        {ag.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    K/D Ratio
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="10"
+                    value={draftKd}
+                    onChange={(e) => setDraftKd(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    Win Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={draftWr}
+                    onChange={(e) => setDraftWr(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    Vitórias (V)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="99999"
+                    value={draftWins}
+                    onChange={(e) => setDraftWins(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    Derrotas (D)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="99999"
+                    value={draftLosses}
+                    onChange={(e) => setDraftLosses(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    ADR (Dano médio)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="500"
+                    value={draftAdr}
+                    onChange={(e) => setDraftAdr(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">
+                    HS %
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={draftHs}
+                    onChange={(e) => setDraftHs(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingStats(false)}
+                  className="px-3.5 h-8 rounded bg-[#131F2C] border border-[#2B4055] text-[#C8D5E3] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingStats}
+                  className="px-4 h-8 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-60"
+                >
+                  {savingStats ? 'SALVANDO...' : 'SALVAR ESTATÍSTICAS'}
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
             <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
@@ -253,8 +512,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
                 {user.kdRatio.toFixed(2)}
               </div>
-              <span className="inline-block mt-1 px-2 py-0.5 rounded-[3px] bg-[#182635] border border-[#2B3E52] text-[10px] font-semibold text-[#9EB2C5]">
-                {user.kdRatio > 0 ? 'Sincronizado' : 'Aguardando sync'}
+              <span
+                className={`inline-block mt-1 px-2 py-0.5 rounded-[3px] border text-[10px] font-semibold ${
+                  user.statsVerified
+                    ? 'bg-[#2DD4A0]/15 border-[#2DD4A0]/40 text-[#2DD4A0]'
+                    : user.kdRatio > 0 || user.winRate > 0 || user.adr > 0 || user.hsPct > 0
+                      ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FCD34D]'
+                      : 'bg-[#182635] border-[#2B3E52] text-[#9EB2C5]'
+                }`}
+              >
+                {user.statsVerified
+                  ? 'Verificado'
+                  : user.kdRatio > 0 || user.winRate > 0 || user.adr > 0 || user.hsPct > 0
+                    ? 'Não verificado (manual)'
+                    : 'Aguardando dados'}
               </span>
             </div>
 

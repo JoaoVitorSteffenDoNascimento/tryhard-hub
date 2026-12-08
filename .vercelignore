@@ -1,0 +1,10 @@
+backend/
+database/
+dist/
+node_modules/
+.env
+.env.*
+Dockerfile
+docker-compose.yml
+render.yaml
+*.log

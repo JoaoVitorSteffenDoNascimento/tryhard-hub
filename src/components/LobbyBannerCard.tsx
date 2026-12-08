@@ -121,6 +121,18 @@ export const LobbyBannerCard: React.FC<LobbyBannerCardProps> = ({
                 <RankBadge rankTier={member.user.rankTier} size="xs" />
               </div>
 
+              <div className="mt-1">
+                {member.user.statsVerified ? (
+                  <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0]">
+                    Verificado ✓
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[9px] font-semibold uppercase text-[#FCD34D]">
+                    Não verificado
+                  </span>
+                )}
+              </div>
+
               {/* Pill Dono do Grupo ou % Compatível */}
               {member.isOwner ? (
                 <div className="mt-2 px-3 py-0.5 rounded-full border border-[#E5B55C]/65 bg-[#E5B55C]/14 font-display font-bold text-[10px] tracking-[0.06em] uppercase text-[#F0C97B]">

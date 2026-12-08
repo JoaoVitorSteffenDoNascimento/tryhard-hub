@@ -311,14 +311,36 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                           className="w-11 h-11 rounded-full object-cover border border-[#38526B] bg-[#0B121A] shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="text-[15px] font-semibold text-white truncate flex items-center gap-1.5">
+                          <div className="text-[15px] font-semibold text-white truncate flex items-center gap-1.5 flex-wrap">
                             <span className="truncate">{player.displayName}</span>
-                            {player.riotVerified && (
+                            {player.statsVerified ? (
                               <span
-                                title={`Riot ID verificado (${player.riotVerificationMethod || 'Oficial'})`}
+                                title={`Riot ID e estatísticas verificados (${player.trackerSource})`}
                                 className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
                               >
-                                Riot ✓
+                                Verificado ✓
+                              </span>
+                            ) : player.riotVerified ? (
+                              <>
+                                <span
+                                  title={`Riot ID verificado (${player.riotVerificationMethod || 'Oficial'})`}
+                                  className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[9px] font-bold uppercase text-[#2DD4A0] shrink-0"
+                                >
+                                  Riot ✓
+                                </span>
+                                <span
+                                  title="Estatísticas e ranking alterados ou informados manualmente"
+                                  className="px-1.5 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[9px] font-semibold uppercase text-[#FCD34D] shrink-0"
+                                >
+                                  Stats não verificados
+                                </span>
+                              </>
+                            ) : (
+                              <span
+                                title="Ranking e estatísticas informados manualmente pelo jogador"
+                                className="px-1.5 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[9px] font-semibold uppercase text-[#FCD34D] shrink-0"
+                              >
+                                Não verificado
                               </span>
                             )}
                           </div>
@@ -328,6 +350,14 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                             <span className="text-[#2DD4A0] font-semibold">
                               Sinergia KNN: {player.compatibility ?? 85}%
                             </span>
+                            {(player.kdRatio > 0 || player.winRate > 0 || player.adr > 0) && (
+                              <>
+                                <span className="text-[#6E8499]">•</span>
+                                <span className="text-[11px] text-[#A2B6C9]">
+                                  K/D {player.kdRatio.toFixed(2)} • WR {player.winRate.toFixed(0)}% • ADR {Math.round(player.adr)}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>

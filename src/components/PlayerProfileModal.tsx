@@ -194,6 +194,16 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
           {tab === 'perfil' && (
             <div className="space-y-4">
+              {player.statsVerified ? (
+                <div className="px-3 py-1.5 rounded bg-[#2DD4A0]/12 border border-[#2DD4A0]/35 text-[11px] text-[#7EF0CB]">
+                  ✓ Estatísticas verificadas ({player.trackerSource})
+                </div>
+              ) : (
+                <div className="px-3 py-1.5 rounded bg-[#FBBF24]/12 border border-[#FBBF24]/35 text-[11px] text-[#FDE68A]">
+                  ⚠ Elo e estatísticas não verificados (informados manualmente pelo jogador)
+                </div>
+              )}
+
               <div className="grid grid-cols-4 gap-2 text-center">
                 {[
                   ['K/D', player.kdRatio.toFixed(2)],
