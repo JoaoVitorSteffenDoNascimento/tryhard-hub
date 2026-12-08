@@ -173,11 +173,11 @@ public class MatchmakingController {
         User user = authService.requireUser(request);
         Optional<MatchmakingEntry> active = queueRepo.findFirstByUserIdAndStatusOrderByIdDesc(user.getId(), "SEARCHING");
         long queueCount = queueRepo.countByStatus("SEARCHING");
-        return Map.of(
-            "searching", active.isPresent(),
-            "queueCount", queueCount,
-            "groupId", active.map(a -> a.getGroup().getId()).orElse(null)
-        );
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("searching", active.isPresent());
+        resp.put("queueCount", queueCount);
+        resp.put("groupId", active.map(a -> a.getGroup().getId()).orElse(null));
+        return resp;
     }
 
     @PostMapping("/matchmaking/search")

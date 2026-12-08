@@ -209,24 +209,72 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               </div>
 
               {!isSelf && player.knnBreakdown && (
-                <div className="rounded bg-[#101A24] border border-[#203345] p-3">
-                  <div className="text-[10px] font-display font-bold uppercase tracking-[0.06em] text-[#2DD4A0] mb-2">
-                    Detalhamento KNN (Distância: {player.knnDistance?.toFixed(3)})
+                <div className="rounded bg-[#101A24] border border-[#203345] p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[10px] font-display font-bold uppercase tracking-[0.06em] text-[#2DD4A0]">
+                      Detalhamento KNN — DP04 (Distância: {player.knnDistance?.toFixed(3)})
+                    </div>
                   </div>
-                  <div className="grid grid-cols-5 gap-2 text-center text-[11px]">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[11px]">
                     {[
-                      ['Elo', player.knnBreakdown.elo],
-                      ['Perf.', player.knnBreakdown.desempenho],
-                      ['Objetivo', player.knnBreakdown.objetivo],
+                      ['Objetivos', player.knnBreakdown.objetivo],
+                      ['Convivência', player.knnBreakdown.convivencia],
+                      ['Comunicação', player.knnBreakdown.comunicacao],
+                      ['Elo & Perf.', player.knnBreakdown.elo],
                       ['Horário', player.knnBreakdown.horario],
-                      ['Estilo', player.knnBreakdown.estilo],
-                    ].map(([k, v]) => (
-                      <div key={String(k)} className="rounded bg-[#152230] py-1.5 px-1">
-                        <div className="text-[9px] text-[#8499AE] uppercase">{k}</div>
-                        <div className="font-bold text-white">{v}%</div>
-                      </div>
-                    ))}
+                      ['Modo (F02)', player.knnBreakdown.modoJogo],
+                    ].map(([k, v]) => {
+                      const pct = Number(v ?? 0);
+                      return (
+                        <div key={String(k)} className="rounded bg-[#152230] py-1.5 px-1.5">
+                          <div className="text-[9px] text-[#8499AE] uppercase truncate">{k}</div>
+                          <div className="font-bold text-white mt-0.5">{pct}%</div>
+                          <div className="mt-1 h-1 rounded-full bg-[#0C141D] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#2DD4A0]"
+                              style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
+
+                  {player.matchReasons && player.matchReasons.length > 0 && (
+                    <div className="pt-1">
+                      <div className="text-[10px] uppercase text-[#7EF0CB] font-semibold mb-1">
+                        Pontos em Comum
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {player.matchReasons.map((reason) => (
+                          <span
+                            key={reason}
+                            className="px-2 py-0.5 rounded bg-[#2DD4A0]/12 border border-[#2DD4A0]/35 text-[10px] text-[#B8F7E3]"
+                          >
+                            ✓ {reason}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {player.matchMismatches && player.matchMismatches.length > 0 && (
+                    <div className="pt-0.5">
+                      <div className="text-[10px] uppercase text-[#FCD34D] font-semibold mb-1">
+                        Pontos de Atenção
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {player.matchMismatches.map((mismatch) => (
+                          <span
+                            key={mismatch}
+                            className="px-2 py-0.5 rounded bg-[#FBBF24]/12 border border-[#FBBF24]/35 text-[10px] text-[#FDE68A]"
+                          >
+                            ! {mismatch}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

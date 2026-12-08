@@ -109,7 +109,8 @@ public class PostgresDataSourceConfig {
     }
 
     private DataSource fromDatabaseUrl(String rawUrl) {
-        String clean = rawUrl.startsWith("jdbc:") ? rawUrl.substring(5) : rawUrl;
+        String trimmed = rawUrl.trim().replaceAll("^['\"]|['\"]$", "");
+        String clean = trimmed.startsWith("jdbc:") ? trimmed.substring(5) : trimmed;
         URI uri = URI.create(clean);
         String dbHost = uri.getHost();
         int dbPort = uri.getPort() > 0 ? uri.getPort() : 5432;
@@ -130,7 +131,11 @@ public class PostgresDataSourceConfig {
         StringBuilder jdbc = new StringBuilder("jdbc:postgresql://")
                 .append(dbHost).append(":").append(dbPort).append("/").append(path);
         if (query != null && !query.isBlank()) {
-            jdbc.append("?").append(query);
+            String normalizedQuery = query.replace("channel_binding=", "channelBinding=");
+            jdbc.append("?").append(normalizedQuery);
+            if (!localHost && !normalizedQuery.contains("sslmode=")) {
+                jdbc.append("&sslmode=require");
+            }
         } else if (!localHost) {
             jdbc.append("?sslmode=require");
         }
@@ -164,7 +169,12 @@ public class PostgresDataSourceConfig {
         config.setUsername(user);
         config.setPassword(pass);
         config.setDriverClassName("org.postgresql.Driver");
-        config.setMaximumPoolSize(10);
+        config.setMaximumPoolSize(6);
+        config.setMinimumIdle(1);
+        config.setConnectionTimeout(20000);
+        config.setIdleTimeout(300000);
+        config.setMaxLifetime(600000);
+        config.setKeepaliveTime(120000);
         return new HikariDataSource(config);
     }
 

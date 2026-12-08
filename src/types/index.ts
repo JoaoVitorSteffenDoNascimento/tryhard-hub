@@ -11,11 +11,12 @@ export interface TopAgentStat {
 }
 
 export interface KnnBreakdown {
-  elo: number;
-  desempenho: number;
   objetivo: number;
+  convivencia: number;
+  comunicacao: number;
+  elo: number;
   horario: number;
-  estilo: number;
+  modoJogo: number;
 }
 
 export interface UserProfile {
@@ -65,6 +66,8 @@ export interface UserProfile {
   compatibility?: number;
   knnDistance?: number;
   knnBreakdown?: KnnBreakdown;
+  matchReasons?: string[];
+  matchMismatches?: string[];
 }
 
 export interface GroupMember {

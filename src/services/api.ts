@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type {
   AvailabilityNotification,
   FixedGroup,
@@ -9,6 +10,20 @@ import type {
 } from '../types';
 
 const TOKEN_KEY = 'tryhardhub_token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export function getApiBase(): string {
+  return API_BASE;
+}
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -32,13 +47,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...options,
     headers,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Erro na requisição (${res.status})`);
+    throw new ApiError(data.error || `Erro na requisição (${res.status})`, res.status);
   }
   return data as T;
 }
@@ -141,6 +156,7 @@ export const api = {
     objective?: string;
     eloRange?: string;
     schedule?: string;
+    partyMode?: string;
     discord?: boolean;
     mic?: boolean;
     calm?: boolean;
@@ -152,6 +168,7 @@ export const api = {
     if (params.objective) qs.set('objective', params.objective);
     if (params.eloRange) qs.set('eloRange', params.eloRange);
     if (params.schedule) qs.set('schedule', params.schedule);
+    if (params.partyMode && params.partyMode !== 'todos') qs.set('partyMode', params.partyMode);
     if (params.discord) qs.set('discord', 'true');
     if (params.mic) qs.set('mic', 'true');
     if (params.calm) qs.set('calm', 'true');

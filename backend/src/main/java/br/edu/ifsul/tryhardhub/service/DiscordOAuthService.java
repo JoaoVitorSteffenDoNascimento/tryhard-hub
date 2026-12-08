@@ -110,6 +110,9 @@ public class DiscordOAuthService {
         if (configuredRedirectUri != null && !configuredRedirectUri.isBlank()) {
             return configuredRedirectUri.trim();
         }
+        if (renderExternalUrl != null && !renderExternalUrl.isBlank()) {
+            return renderExternalUrl.replaceAll("/+$", "") + "/api/auth/discord/callback";
+        }
         return resolvePublicUrl(request) + "/api/auth/discord/callback";
     }
 

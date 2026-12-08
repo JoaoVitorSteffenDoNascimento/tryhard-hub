@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { api, getToken, setToken } from './services/api';
+import { api, ApiError, getApiBase, getToken, setToken } from './services/api';
 import type {
   AppRoute,
   AvailabilityNotification,
@@ -45,6 +45,7 @@ const DEFAULT_FILTERS: PartnerFilters = {
   objective: 'Todos',
   eloRange: 'todos',
   schedule: 'Todos',
+  partyMode: 'todos',
   discord: false,
   mic: false,
   calm: false,
@@ -102,25 +103,46 @@ export const App: React.FC = () => {
 
   const loadWorkspaceData = useCallback(
     async (game: GameCode, activeFilters: PartnerFilters) => {
-      const [playersRes, groupsRes, matchesRes, notifRes, invitesRes, mmStatus, statsRes] =
-        await Promise.all([
-          api.searchPlayers({ game, ...activeFilters }),
-          api.getGroups(),
-          api.getMatches(),
-          api.getNotifications(),
-          api.getInvites(),
-          api.getMatchmakingStatus(),
-          api.getOnlineStats(),
-        ]);
-      setPlayers(playersRes.players);
-      setTotalOnline(playersRes.totalOnline);
-      setGroups(groupsRes.groups);
-      setMatches(matchesRes.matches);
-      setNotifications(notifRes.notifications);
-      setInvites(invitesRes.invites);
-      setSearchingMatchmaking(mmStatus.searching);
-      setQueueCount(mmStatus.queueCount);
-      setGlobalOnlineCount(statsRes.onlineCount);
+      const [
+        playersRes,
+        groupsRes,
+        matchesRes,
+        notifRes,
+        invitesRes,
+        mmStatus,
+        statsRes,
+      ] = await Promise.allSettled([
+        api.searchPlayers({ game, ...activeFilters }),
+        api.getGroups(),
+        api.getMatches(),
+        api.getNotifications(),
+        api.getInvites(),
+        api.getMatchmakingStatus(),
+        api.getOnlineStats(),
+      ]);
+      if (playersRes.status === 'fulfilled') {
+        setPlayers(playersRes.value.players);
+        setTotalOnline(playersRes.value.totalOnline);
+      }
+      if (groupsRes.status === 'fulfilled') {
+        setGroups(groupsRes.value.groups);
+      }
+      if (matchesRes.status === 'fulfilled') {
+        setMatches(matchesRes.value.matches);
+      }
+      if (notifRes.status === 'fulfilled') {
+        setNotifications(notifRes.value.notifications);
+      }
+      if (invitesRes.status === 'fulfilled') {
+        setInvites(invitesRes.value.invites);
+      }
+      if (mmStatus.status === 'fulfilled') {
+        setSearchingMatchmaking(mmStatus.value.searching);
+        setQueueCount(mmStatus.value.queueCount);
+      }
+      if (statsRes.status === 'fulfilled') {
+        setGlobalOnlineCount(statsRes.value.onlineCount);
+      }
     },
     []
   );
@@ -144,26 +166,32 @@ export const App: React.FC = () => {
       .me()
       .then(async (res) => {
         setUser(res.user);
-        setSelectedGame(res.user.game || 'VALORANT');
-        await loadWorkspaceData(res.user.game || 'VALORANT', DEFAULT_FILTERS);
+        const game = res.user.game || 'VALORANT';
+        setSelectedGame(game);
         const current = routeFromPath(window.location.pathname);
         if (current === 'login' || current === 'register') {
           navigate('lobby');
         }
+        await loadWorkspaceData(game, DEFAULT_FILTERS);
       })
-      .catch(() => {
-        setToken(null);
-        navigate('login');
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) {
+          setToken(null);
+          setUser(null);
+          navigate('login');
+        } else {
+          showToast('Falha temporária ao carregar sessão. Tente atualizar a página.');
+        }
       })
       .finally(() => setBooting(false));
-  }, [loadWorkspaceData, navigate]);
+  }, [loadWorkspaceData, navigate, showToast]);
 
   // SSE em tempo real para convites, atualizações de lobby e notificações
   useEffect(() => {
     const token = getToken();
     if (!user || !token) return;
 
-    const es = new EventSource(`/api/events/stream?token=${encodeURIComponent(token)}`);
+    const es = new EventSource(`${getApiBase()}/api/events/stream?token=${encodeURIComponent(token)}`);
     const refresh = () => {
       loadWorkspaceData(selectedGame, filters).catch(() => {});
     };

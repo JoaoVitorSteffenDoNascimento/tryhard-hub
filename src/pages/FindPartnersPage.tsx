@@ -8,6 +8,7 @@ export interface PartnerFilters {
   objective: string;
   eloRange: string;
   schedule: string;
+  partyMode: string;
   discord: boolean;
   mic: boolean;
   calm: boolean;
@@ -114,6 +115,8 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                 >
                   <option value="Todos">Todos os Objetivos</option>
                   <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
+                  <option value="Evoluir / Melhorar no Jogo">Evoluir / Melhorar no Jogo</option>
+                  <option value="Scrims / Campeonatos">Scrims / Campeonatos</option>
                   <option value="Competitivo Casual">Competitivo Casual</option>
                   <option value="Diversão">Diversão / Sem Pressão</option>
                 </select>
@@ -171,9 +174,30 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                   className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
                 >
                   <option value="Todos">Qualquer Horário</option>
-                  <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
+                  <option value="Manhã (08h – 12h)">Manhã (08h – 12h)</option>
                   <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
+                  <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
                   <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
+                  <option value="Flexível / Fins de Semana">Flexível / Fins de Semana</option>
+                </select>
+                <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-medium text-[#C5D2DF] mb-1.5">
+                Forma de Jogar (F02)
+              </label>
+              <div className="relative">
+                <select
+                  value={draft.partyMode}
+                  onChange={(e) => setDraft({ ...draft, partyMode: e.target.value })}
+                  className="w-full h-9 pl-3 pr-8 rounded-[4px] bg-[#131F2C] border border-[#263B50] text-[13px] text-white appearance-none focus:outline-none focus:border-[#496D8F] cursor-pointer"
+                >
+                  <option value="todos">Todas as Formas</option>
+                  <option value="grupo">Em Grupo (5v5)</option>
+                  <option value="duo">Em Dupla (Duo)</option>
+                  <option value="solo">Sozinho (Solo)</option>
                 </select>
                 <ChevronDown className="pointer-events-none w-4 h-4 text-[#8DA2B6] absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
@@ -231,6 +255,7 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                     objective: 'Todos',
                     eloRange: 'todos',
                     schedule: 'Todos',
+                    partyMode: 'todos',
                     discord: false,
                     mic: false,
                     calm: false,
@@ -329,6 +354,37 @@ export const FindPartnersPage: React.FC<FindPartnersPageProps> = ({
                         </span>
                       ))}
                     </div>
+
+                    {player.knnBreakdown && (
+                      <div className="mt-2 text-[11px] text-[#8FA2B5] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span>Obj <strong className="text-white">{player.knnBreakdown.objetivo}%</strong></span>
+                        <span>•</span>
+                        <span>Conv <strong className="text-white">{player.knnBreakdown.convivencia}%</strong></span>
+                        <span>•</span>
+                        <span>Com <strong className="text-white">{player.knnBreakdown.comunicacao}%</strong></span>
+                        <span>•</span>
+                        <span>Elo <strong className="text-white">{player.knnBreakdown.elo}%</strong></span>
+                      </div>
+                    )}
+
+                    {((player.matchReasons && player.matchReasons.length > 0) ||
+                      (player.matchMismatches && player.matchMismatches.length > 0)) && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {player.matchReasons?.slice(0, 3).map((reason) => (
+                          <span
+                            key={reason}
+                            className="px-2 py-0.5 rounded bg-[#2DD4A0]/10 border border-[#2DD4A0]/35 text-[10px] text-[#7EF0CB]"
+                          >
+                            ✓ {reason}
+                          </span>
+                        ))}
+                        {player.matchMismatches?.[0] && (
+                          <span className="px-2 py-0.5 rounded bg-[#FBBF24]/10 border border-[#FBBF24]/35 text-[10px] text-[#FDE68A]">
+                            ! {player.matchMismatches[0]}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-3 grid grid-cols-2 gap-2.5">
                       <button

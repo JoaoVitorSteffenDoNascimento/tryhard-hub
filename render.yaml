@@ -1,9 +1,3 @@
-databases:
-  - name: tryhardhub-db
-    databaseName: tryhardhub
-    user: tryhardhub
-    plan: free
-
 services:
   - type: web
     name: tryhardhub
@@ -14,22 +8,24 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: tryhardhub-db
-          property: connectionString
+        sync: false # String de conexão do Neon PostgreSQL (ex: postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require)
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: TRYHARD_EMBEDDED_PG
         value: "false"
+      - key: APP_PUBLIC_URL
+        sync: false # URL do frontend no Vercel (ex: https://tryhard-hub.vercel.app)
       - key: DISCORD_CLIENT_ID
         sync: false
       - key: DISCORD_CLIENT_SECRET
         sync: false
+      - key: DISCORD_REDIRECT_URI
+        sync: false # Opcional: o backend usa RENDER_EXTERNAL_URL/api/auth/discord/callback automaticamente se vazio
       - key: PARSEBOT_API_KEY
         sync: false
       - key: PARSEBOT_TRACKER_ENDPOINT
         sync: false
       - key: HENRIKDEV_API_KEY
         sync: false
-      - key: APP_PUBLIC_URL
-        sync: false
+      - key: VALORANT_REGION
+        value: br

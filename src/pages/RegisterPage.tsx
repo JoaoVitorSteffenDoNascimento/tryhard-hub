@@ -395,16 +395,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                     >
                       {[
-                        'Ouro III',
-                        'Platina I',
-                        'Platina II',
-                        'Platina III',
-                        'Diamante I',
-                        'Diamante II',
-                        'Diamante III',
-                        'Ascendente I',
-                        'Ascendente II',
-                        'Imortal I',
+                        'Ferro I', 'Ferro II', 'Ferro III',
+                        'Bronze I', 'Bronze II', 'Bronze III',
+                        'Prata I', 'Prata II', 'Prata III',
+                        'Ouro I', 'Ouro II', 'Ouro III',
+                        'Platina I', 'Platina II', 'Platina III',
+                        'Diamante I', 'Diamante II', 'Diamante III',
+                        'Ascendente I', 'Ascendente II', 'Ascendente III',
+                        'Imortal I', 'Imortal II', 'Imortal III',
+                        'Radiante',
                       ].map((r) => (
                         <option key={r} value={r}>
                           {r}
@@ -452,6 +451,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                     >
                       <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
+                      <option value="Evoluir / Melhorar no Jogo">Evoluir / Melhorar no Jogo</option>
+                      <option value="Scrims / Campeonatos">Scrims / Campeonatos</option>
                       <option value="Competitivo Casual">Competitivo Casual</option>
                       <option value="Diversão / Sem Pressão">Diversão / Sem Pressão</option>
                     </select>
@@ -481,9 +482,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                         onChange={(e) => setSchedule(e.target.value)}
                         className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] text-[13px] text-white"
                       >
-                        <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
+                        <option value="Manhã (08h – 12h)">Manhã (08h – 12h)</option>
                         <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
+                        <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
                         <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
+                        <option value="Flexível / Fins de Semana">Flexível / Fins de Semana</option>
                       </select>
                     </div>
                   </div>

@@ -13,6 +13,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
   const [riotId, setRiotId] = useState(user.riotId || '');
   const [discordHandle, setDiscordHandle] = useState(user.discordHandle || '');
   const [rankTier, setRankTier] = useState(user.rankTier);
+  const [roleName, setRoleName] = useState(user.roleName || 'Flex');
   const [objective, setObjective] = useState(user.objective);
   const [schedule, setSchedule] = useState(user.schedule);
   const [partyMode, setPartyMode] = useState<'solo' | 'duo' | 'grupo'>(user.partyMode || 'grupo');
@@ -33,6 +34,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
         riotId,
         discordHandle,
         rankTier,
+        roleName,
         objective,
         schedule,
         partyMode,
@@ -79,13 +81,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
                 className="w-full h-9 px-3 rounded bg-[#131F2C] border border-[#293F54] text-white"
               >
                 {[
-                  'Platina III',
-                  'Diamante I',
-                  'Diamante II',
-                  'Diamante III',
-                  'Ascendente I',
-                  'Ascendente II',
-                  'Imortal I',
+                  'Ferro I', 'Ferro II', 'Ferro III',
+                  'Bronze I', 'Bronze II', 'Bronze III',
+                  'Prata I', 'Prata II', 'Prata III',
+                  'Ouro I', 'Ouro II', 'Ouro III',
+                  'Platina I', 'Platina II', 'Platina III',
+                  'Diamante I', 'Diamante II', 'Diamante III',
+                  'Ascendente I', 'Ascendente II', 'Ascendente III',
+                  'Imortal I', 'Imortal II', 'Imortal III',
+                  'Radiante',
                 ].map((r) => (
                   <option key={r}>{r}</option>
                 ))}
@@ -112,7 +116,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Objetivo</label>
               <select
@@ -121,8 +125,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
                 className="w-full h-9 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
               >
                 <option value="Subir de Elo / Tryhard">Subir de Elo / Tryhard</option>
+                <option value="Evoluir / Melhorar no Jogo">Evoluir / Melhorar no Jogo</option>
+                <option value="Scrims / Campeonatos">Scrims / Campeonatos</option>
                 <option value="Competitivo Casual">Competitivo Casual</option>
-                <option value="Diversão">Diversão</option>
+                <option value="Diversão / Sem Pressão">Diversão / Sem Pressão</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase text-[#8FA2B5] mb-1">Função / Role</label>
+              <select
+                value={roleName}
+                onChange={(e) => setRoleName(e.target.value)}
+                className="w-full h-9 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
+              >
+                <option value="Flex">Flex</option>
+                <option value="Duelista">Duelista</option>
+                <option value="Controlador">Controlador</option>
+                <option value="Iniciador">Iniciador</option>
+                <option value="Sentinela">Sentinela</option>
               </select>
             </div>
             <div>
@@ -144,9 +164,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ user, onClos
                 onChange={(e) => setSchedule(e.target.value)}
                 className="w-full h-9 px-2.5 rounded bg-[#131F2C] border border-[#293F54] text-white"
               >
-                <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
+                <option value="Manhã (08h – 12h)">Manhã (08h – 12h)</option>
                 <option value="Tarde (14h – 18h)">Tarde (14h – 18h)</option>
+                <option value="Noite (19h – 23h)">Noite (19h – 23h)</option>
                 <option value="Madrugada (23h – 03h)">Madrugada (23h – 03h)</option>
+                <option value="Flexível / Fins de Semana">Flexível / Fins de Semana</option>
               </select>
             </div>
           </div>

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -111,13 +112,16 @@ public class ProfileController {
     public Map<String, Object> syncTracker(HttpServletRequest request) {
         User u = authService.requireUser(request);
         TrackerIntegrationService.SyncOutcome outcome = trackerService.syncUserStats(u);
-        return Map.of(
-            "synced", outcome.synced(),
-            "source", outcome.source(),
-            "message", outcome.message(),
-            "syncedAt", outcome.user().getTrackerSyncedAt().toString(),
-            "user", userMapper.toDto(outcome.user(), true)
-        );
+        Instant syncedAt = outcome.user().getTrackerSyncedAt() != null
+                ? outcome.user().getTrackerSyncedAt()
+                : Instant.now();
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("synced", outcome.synced());
+        resp.put("source", outcome.source() != null ? outcome.source() : "Tryhard Hub");
+        resp.put("message", outcome.message() != null ? outcome.message() : "");
+        resp.put("syncedAt", syncedAt.toString());
+        resp.put("user", userMapper.toDto(outcome.user(), true));
+        return resp;
     }
 
     @PostMapping("/riot/verify/start")

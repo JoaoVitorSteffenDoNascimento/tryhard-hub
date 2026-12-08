@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,7 @@ public class PlayerController {
             @RequestParam(defaultValue = "") String objective,
             @RequestParam(defaultValue = "todos") String eloRange,
             @RequestParam(defaultValue = "") String schedule,
+            @RequestParam(defaultValue = "") String partyMode,
             @RequestParam(defaultValue = "false") boolean discord,
             @RequestParam(defaultValue = "false") boolean mic,
             @RequestParam(defaultValue = "false") boolean calm,
@@ -61,22 +63,44 @@ public class PlayerController {
         int minRank = bounds[0];
         int maxRank = bounds[1];
 
-        String objFirstWord = objective != null && !objective.isBlank()
-                ? objective.toLowerCase().split(" ")[0]
-                : "";
+        String objNorm = normText(objective);
+        String objToken = switch (objNorm) {
+            case "" -> "";
+            default -> {
+                if (objNorm.contains("todos")) yield "";
+                if (objNorm.contains("scrim") || objNorm.contains("camp")) yield "scrim";
+                if (objNorm.contains("evolu") || objNorm.contains("melhor")) yield "evolu";
+                if (objNorm.contains("tryhard") || objNorm.contains("subir")) yield "tryhard";
+                if (objNorm.contains("casual")) yield "casual";
+                if (objNorm.contains("divers")) yield "divers";
+                yield objNorm.split(" ")[0];
+            }
+        };
+        String partyNorm = normText(partyMode);
 
         List<User> candidates = userRepo.findByIdNotAndGameIgnoreCase(viewer.getId(), game.toUpperCase());
 
         List<Map<String, Object>> filtered = candidates.stream()
                 .filter(p -> {
-                    if (!objFirstWord.isBlank() && !"todos".equals(objFirstWord)) {
-                        String pObj = p.getObjective() != null ? p.getObjective().toLowerCase() : "";
-                        if (!pObj.contains(objFirstWord)) return false;
+                    if (!objToken.isBlank()) {
+                        String pObj = normText(p.getObjective());
+                        boolean matchesObj = pObj.contains(objToken)
+                                || ("tryhard".equals(objToken) && (pObj.contains("subir") || pObj.contains("elo")))
+                                || ("evolu".equals(objToken) && pObj.contains("melhor"))
+                                || ("scrim".equals(objToken) && pObj.contains("camp"));
+                        if (!matchesObj) return false;
                     }
                     int rScore = p.getRankScore() != null ? p.getRankScore() : 15;
                     if (rScore < minRank || rScore > maxRank) return false;
-                    if (schedule != null && !schedule.isBlank() && !"Todos".equals(schedule)
-                            && !schedule.equals(p.getSchedule())) return false;
+                    if (schedule != null && !schedule.isBlank() && !"Todos".equalsIgnoreCase(schedule)) {
+                        String schedFilter = normText(schedule).split(" ")[0];
+                        String pSched = normText(p.getSchedule());
+                        if (!pSched.contains(schedFilter) && !pSched.contains("flex")) return false;
+                    }
+                    if (!partyNorm.isBlank() && !"todos".equals(partyNorm)) {
+                        String pParty = normText(p.getPartyMode());
+                        if (!partyNorm.equals(pParty)) return false;
+                    }
                     if (discord && !Boolean.TRUE.equals(p.getCommDiscord())) return false;
                     if (mic && !Boolean.TRUE.equals(p.getCommMic())) return false;
                     if (calm && !Boolean.TRUE.equals(p.getStyleCalm())) return false;
@@ -90,11 +114,13 @@ public class PlayerController {
                     dto.put("compatibility", knn.compatibility());
                     dto.put("knnDistance", knn.knnDistance());
                     dto.put("knnBreakdown", knn.breakdown());
+                    dto.put("matchReasons", knn.matchReasons());
+                    dto.put("matchMismatches", knn.matchMismatches());
                     return dto;
                 })
                 .sorted(Comparator
-                        .comparingDouble((Map<String, Object> m) -> (Double) m.get("knnDistance"))
-                        .thenComparing(Comparator.comparingInt((Map<String, Object> m) -> (Integer) m.get("compatibility")).reversed()))
+                        .comparingInt((Map<String, Object> m) -> (Integer) m.get("compatibility")).reversed()
+                        .thenComparingDouble(m -> (Double) m.get("knnDistance")))
                 .limit(Math.max(1, k))
                 .toList();
 
@@ -115,6 +141,16 @@ public class PlayerController {
         dto.put("compatibility", knn.compatibility());
         dto.put("knnDistance", knn.knnDistance());
         dto.put("knnBreakdown", knn.breakdown());
+        dto.put("matchReasons", knn.matchReasons());
+        dto.put("matchMismatches", knn.matchMismatches());
         return Map.of("player", dto);
+    }
+
+    private String normText(String s) {
+        if (s == null) return "";
+        return Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase()
+                .trim();
     }
 }
