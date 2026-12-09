@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { X, Star, Flag } from 'lucide-react';
+import { Modal } from './Modal';
+import { TacticalImage } from './TacticalImage';
 import type { GameCode, MatchRecord, UserProfile } from '../types';
 import { GAME_META, getHighlightOptionsForGame, getVisualAssetForGame } from '../constants/gameOptions';
 import { api } from '../services/api';
@@ -121,16 +123,27 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[520px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-            {initialMatch ? `Detalhes da Partida (${initialMatch.score})` : `Registrar Partida (${selectedGame})`}
-          </h2>
-          <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[520px]"
+      testId="register-match-modal"
+      ariaLabel={initialMatch ? `Detalhes da Partida (${initialMatch.score})` : `Registrar Partida (${selectedGame})`}
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+            <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+              {initialMatch ? `Detalhes da Partida (${initialMatch.score})` : `Registrar Partida (${selectedGame})`}
+            </h2>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={requestClose}
+              className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
         <div className="p-5 space-y-4 text-[12px] max-h-[75vh] overflow-y-auto custom-scroll">
           {error && (
@@ -214,10 +227,13 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
-                              <img
+                              <TacticalImage
                                 src={getVisualAssetForGame(initialMatch.game || selectedGame, tm.agent, undefined, 'icon')}
+                                fallbackSrc={getVisualAssetForGame(initialMatch.game || selectedGame, undefined, undefined, 'icon')}
                                 alt={tm.name}
-                                className="w-7 h-7 rounded-full border border-[#344B61]"
+                                width={28}
+                                height={28}
+                                className="w-7 h-7 aspect-square rounded-full border border-[#344B61] bg-[#0B121A] object-cover shrink-0"
                               />
                               <span className="text-white font-medium">{tm.name}</span>
                             </div>
@@ -398,14 +414,15 @@ export const RegisterMatchModal: React.FC<RegisterMatchModalProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full h-9 rounded bg-[#FF3D4E] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-60"
+                className="w-full h-9 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] transition-[color,background-color] duration-150 ease-out cursor-pointer disabled:opacity-60"
               >
                 {saving ? 'REGISTRANDO...' : 'SALVAR PARTIDA NO HISTÓRICO'}
               </button>
             </form>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

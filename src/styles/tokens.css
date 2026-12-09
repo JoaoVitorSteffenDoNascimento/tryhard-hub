@@ -1,0 +1,127 @@
+:root {
+  /* =========================================================
+     TRYHARD HUB — TOKENS DE IDENTIDADE VISUAL (TRAVA TÁTICA)
+     ========================================================= */
+
+  /* Tipografia e marca */
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-brand: 'Chakra Petch', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --th-text-brand: #ffffff;
+  --th-text-primary: #eef3f8;
+  --th-text-secondary: #b8c7d6;
+  --th-text-muted: #8fa2b5;
+  --th-text-subtle: #788d9f;
+
+  /* Fundos: slate-navy escuro (#0E151F) + canvas profundo (#090F15) com grade sutil */
+  --th-bg-primary: #0e151f;
+  --th-bg-canvas: #090f15;
+  --th-bg-radial-glow: rgba(22, 42, 62, 0.36);
+  --th-grid-line: rgba(130, 165, 200, 0.055);
+  --th-grid-size: 54px;
+
+  /* Superfícies e cards: grafite escuro com contraste limpo */
+  --th-surface-navbar: rgba(11, 19, 28, 0.95);
+  --th-surface-panel-top: rgba(14, 24, 34, 0.94);
+  --th-surface-panel-bottom: rgba(11, 19, 28, 0.96);
+  --th-surface-card-top: rgba(18, 29, 41, 0.92);
+  --th-surface-card-bottom: rgba(14, 23, 33, 0.94);
+  --th-surface-input: #131f2c;
+  --th-surface-modal-header: #0c141d;
+
+  /* Destaques e cores semânticas */
+  --th-accent-red: #ff4655;
+  --th-accent-red-cta: #ff3d4e;
+  --th-accent-red-hover: #ff5261;
+  --th-accent-red-glow: rgba(255, 70, 85, 0.8);
+  --th-accent-red-soft: rgba(255, 70, 85, 0.22);
+  --th-accent-emerald: #2dd4a0;
+  --th-accent-gold: #e5b55c;
+  --th-accent-amber: #fbbf24;
+  --th-accent-discord: #5865f2;
+
+  /* Bordas retas e nítidas (2px) e cantos angulares */
+  --th-border-width-hairline: 1px;
+  --th-border-width-sharp: 2px;
+  --th-radius-sharp: 2px;
+  --th-radius-control: 3px;
+  --th-radius-panel: 4px;
+  --th-border-subtle: #1e3042;
+  --th-border-card: #23374b;
+  --th-border-strong: #2d445b;
+  --th-scroll-track: rgba(12, 20, 29, 0.5);
+  --th-scroll-thumb: #273c51;
+  --th-scroll-thumb-hover: #36526e;
+
+  /* Elevações */
+  --th-shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+
+  /* =========================================================
+     TRYHARD HUB — TOKENS DE MOTION (EMIL / JAKUB)
+     Somente propriedades GPU (transform, opacity), sem bounce.
+     ========================================================= */
+  --th-duration-fast: 150ms;
+  --th-duration-normal: 200ms;
+  --th-duration-modal: 220ms;
+  --th-stagger-step: 40ms;
+
+  --th-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --th-ease-tactical: cubic-bezier(0.2, 0, 0, 1);
+  --th-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --th-ease-hover: ease;
+
+  --th-shift-xs: 4px;
+  --th-shift-sm: 8px;
+  --th-scale-press: 0.96;
+  --th-scale-modal-enter: 0.98;
+
+  /* Identidade cromática contida por jogo (padrão VALORANT) */
+  --th-game-accent: #ff4655;
+  --th-game-accent-soft: rgba(255, 70, 85, 0.14);
+  --th-game-accent-border: rgba(255, 70, 85, 0.48);
+  --th-game-accent-glow: rgba(255, 70, 85, 0.28);
+}
+
+[data-game='VALORANT'] {
+  --th-game-accent: #ff4655;
+  --th-game-accent-soft: rgba(255, 70, 85, 0.14);
+  --th-game-accent-border: rgba(255, 70, 85, 0.48);
+  --th-game-accent-glow: rgba(255, 70, 85, 0.28);
+}
+
+[data-game='CS2'] {
+  --th-game-accent: #e5a93c;
+  --th-game-accent-soft: rgba(229, 169, 60, 0.14);
+  --th-game-accent-border: rgba(229, 169, 60, 0.48);
+  --th-game-accent-glow: rgba(229, 169, 60, 0.26);
+}
+
+[data-game='LOL'] {
+  --th-game-accent: #0ac8b9;
+  --th-game-accent-soft: rgba(10, 200, 185, 0.14);
+  --th-game-accent-border: rgba(10, 200, 185, 0.48);
+  --th-game-accent-glow: rgba(10, 200, 185, 0.26);
+}
+
+/* Acessibilidade global: reduz ou elimina deslocamentos quando o usuário preferir */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --th-duration-fast: 1ms;
+    --th-duration-normal: 1ms;
+    --th-duration-modal: 1ms;
+    --th-stagger-step: 0ms;
+    --th-shift-xs: 0px;
+    --th-shift-sm: 0px;
+    --th-scale-press: 1;
+    --th-scale-modal-enter: 1;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

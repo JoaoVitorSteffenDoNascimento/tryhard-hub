@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { X, Copy, Check, Star, Flag, UserPlus } from 'lucide-react';
+import { Modal } from './Modal';
 import { RankBadge } from './RankBadge';
+import { TacticalImage } from './TacticalImage';
+import { useToast } from './ToastProvider';
 import { getVisualAssetForGame, resolveGameProfile } from '../constants/gameOptions';
 import type { GameCode, MatchRecord, PartnerReviewItem, UserProfile } from '../types';
 import { api } from '../services/api';
@@ -43,6 +46,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [reviews, setReviews] = useState<PartnerReviewItem[]>([]);
+  const { showToast } = useToast();
 
   useEffect(() => {
     api
@@ -61,9 +65,11 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   const statsVerified = gp.statsVerified ?? player.statsVerified;
 
   function copyText(text: string, field: 'riot' | 'discord') {
+    if (!text.trim()) return;
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 1800);
+    showToast('Contato copiado para a área de transferência', 'success');
+    setTimeout(() => setCopiedField(null), 1500);
   }
 
   async function handleReview(e: React.FormEvent) {
@@ -112,17 +118,26 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[560px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[560px]"
+      testId="player-profile-modal"
+      ariaLabel={`Perfil de ${player.displayName}`}
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-4 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
           <div className="flex items-center gap-3">
-            <img
+            <TacticalImage
               src={
                 player.discordAvatarUrl ||
                 getVisualAssetForGame(selectedGame, gp.avatarItem || player.avatarAgent, gp.roleName, 'icon')
               }
+              fallbackSrc={getVisualAssetForGame(selectedGame, undefined, gp.roleName, 'icon')}
               alt={player.displayName}
-              className="w-11 h-11 rounded-[4px] object-cover border border-[#3B5570]"
+              width={44}
+              height={44}
+              className="w-11 h-11 aspect-square rounded-[4px] object-cover border border-[#3B5570] bg-[#0B121A] shrink-0"
             />
             <div>
               <div className="text-[16px] font-bold text-white">{player.displayName}</div>
@@ -139,8 +154,9 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded hover:bg-[#182838] text-[#9FB2C5] hover:text-white cursor-pointer"
+            aria-label="Fechar"
+            onClick={requestClose}
+            className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1.5 rounded-none hover:bg-[#182838] text-[#9FB2C5] hover:text-white transition-[color,background-color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -222,7 +238,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                 {(selectedGame === 'LOL'
                   ? [
                       ['KDA', kdaVal.toFixed(2)],
@@ -327,26 +343,27 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 </div>
 
                 {selectedGame === 'CS2' ? (
-                  <div className="flex items-center justify-between text-[13px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <span className="text-[#889CB0]">Steam ID:</span>
                     <button
                       type="button"
-                      onClick={() => copyText(player.steamId || player.displayName, 'riot')}
-                      className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
+                      data-testid="copy-contact-riot"
+                      onClick={() => copyText(player.steamId || '', 'riot')}
+                      className="th-press min-h-[44px] lg:min-h-0 inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer px-2 lg:px-1"
                     >
                       <span>{player.steamId || 'Não informado'}</span>
                       {player.steamId &&
                         (copiedField === 'riot' ? (
-                          <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                          <Check className="w-3.5 h-3.5 text-[#2DD4A0] th-copy-confirmed" />
                         ) : (
                           <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
                         ))}
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between text-[13px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <span className="text-[#889CB0]">Riot ID:</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
                       {player.riotVerified ? (
                         <span className="px-1.5 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
                           Verificado
@@ -358,13 +375,14 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => copyText(player.riotId || player.displayName, 'riot')}
-                        className="inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer"
+                        data-testid="copy-contact-riot"
+                        onClick={() => copyText(player.riotId || '', 'riot')}
+                        className="th-press min-h-[44px] lg:min-h-0 inline-flex items-center gap-1.5 text-white hover:text-[#2DD4A0] cursor-pointer px-2 lg:px-1"
                       >
                         <span>{player.riotId || 'Não informado'}</span>
                         {player.riotId &&
                           (copiedField === 'riot' ? (
-                            <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                            <Check className="w-3.5 h-3.5 text-[#2DD4A0] th-copy-confirmed" />
                           ) : (
                             <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
                           ))}
@@ -373,17 +391,18 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <span className="text-[#889CB0]">Discord:</span>
                   <button
                     type="button"
+                    data-testid="copy-contact-discord"
                     onClick={() => copyText(player.discordHandle || '', 'discord')}
-                    className="inline-flex items-center gap-1.5 text-white hover:text-[#5865F2] cursor-pointer"
+                    className="th-press min-h-[44px] lg:min-h-0 inline-flex items-center gap-1.5 text-white hover:text-[#5865F2] cursor-pointer px-2 lg:px-1"
                   >
                     <span>{player.discordHandle || 'Não informado'}</span>
                     {player.discordHandle &&
                       (copiedField === 'discord' ? (
-                        <Check className="w-3.5 h-3.5 text-[#2DD4A0]" />
+                        <Check className="w-3.5 h-3.5 text-[#2DD4A0] th-copy-confirmed" />
                       ) : (
                         <Copy className="w-3.5 h-3.5 text-[#8599AD]" />
                       ))}
@@ -440,12 +459,12 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                     type="button"
                     disabled={alreadyInGroup || inviteSent}
                     onClick={onInvite}
-                    className={`flex-1 h-9 rounded-[3px] font-display font-bold text-[12px] uppercase tracking-[0.05em] inline-flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`th-press flex-1 h-9 rounded-none font-display font-bold text-[12px] uppercase tracking-[0.05em] inline-flex items-center justify-center gap-2 cursor-pointer ${
                       alreadyInGroup
-                        ? 'bg-[#2DD4A0]/15 border border-[#2DD4A0]/45 text-[#2DD4A0]'
+                        ? 'bg-[#2DD4A0]/15 border-2 border-[#2DD4A0]/45 text-[#2DD4A0]'
                         : inviteSent
-                          ? 'bg-[#1B2B3C] border border-[#324D68] text-[#9EB5CC]'
-                          : 'bg-[#FF3D4E] hover:bg-[#FF5261] text-white'
+                          ? 'bg-[#1B2B3C] border-2 border-[#324D68] text-[#9EB5CC]'
+                          : 'bg-[#FF3D4E] hover:bg-[#FF5261] border-2 border-[#FF4655] text-white'
                     }`}
                   >
                     <UserPlus className="w-4 h-4" />
@@ -599,14 +618,15 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-9 rounded bg-[#FF3D4E] text-white font-display font-bold text-[12px] uppercase tracking-[0.05em] cursor-pointer"
+                className="w-full h-9 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[12px] uppercase tracking-[0.05em] transition-[color,background-color,border-color] duration-150 ease-out cursor-pointer"
               >
                 {submitting ? 'REGISTRANDO...' : 'REGISTRAR DENÚNCIA'}
               </button>
             </form>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

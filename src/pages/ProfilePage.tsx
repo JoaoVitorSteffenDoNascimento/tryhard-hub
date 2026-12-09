@@ -1,7 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Star, CheckCircle2, RefreshCw, Pencil } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Star, CheckCircle2, RefreshCw, Pencil, Crosshair, Trophy } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
 import { RankBadge } from '../components/RankBadge';
 import { SavedGroupsCard } from '../components/SavedGroupsCard';
+import { ProfileSkeleton } from '../components/PageSkeletons';
+import { PanelRefreshBar } from '../components/Skeleton';
+import { TacticalImage } from '../components/TacticalImage';
+import { useGameSwitchChoreo } from '../hooks/useGameSwitchChoreo';
 import { api } from '../services/api';
 import {
   GAME_META,
@@ -27,6 +32,8 @@ interface ProfilePageProps {
   matches: MatchRecord[];
   groups: FixedGroup[];
   notifications: AvailabilityNotification[];
+  loading?: boolean;
+  refreshing?: boolean;
   onEditProfile: () => void;
   onOpenVerifyRiot: () => void;
   onSaveManualStats: (
@@ -47,6 +54,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   matches,
   groups,
   notifications,
+  loading = false,
+  refreshing = false,
   onEditProfile,
   onOpenVerifyRiot,
   onSaveManualStats,
@@ -84,6 +93,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [draftCsMin, setDraftCsMin] = useState(String(gp.csPerMin || 0));
   const [draftKp, setDraftKp] = useState(String(gp.kpPct || 0));
   const [draftVision, setDraftVision] = useState(String(gp.visionPerMin || 0));
+  const prevGameForResetRef = useRef<GameCode>(selectedGame);
+  const { choreoKey, getItemProps } = useGameSwitchChoreo(selectedGame);
+
+  useEffect(() => {
+    if (prevGameForResetRef.current !== selectedGame) {
+      prevGameForResetRef.current = selectedGame;
+      setEditingStats(false);
+      setSyncMessage('');
+      setSyncError('');
+    }
+  }, [selectedGame]);
 
   useEffect(() => {
     const nextGp = resolveGameProfile(user, selectedGame);
@@ -240,23 +260,33 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       .filter(Boolean)
       .join(', ') || 'Equilibrado';
 
+  if (loading) {
+    return <ProfileSkeleton selectedGame={selectedGame} />;
+  }
+
+  const isUpdatingStats = syncing || savingStats || refreshing;
+  const statPulseClass = isUpdatingStats ? ' th-stat-updating' : '';
+
   return (
-    <div className="flex-1 w-full max-w-[1440px] mx-auto px-5 py-5">
-      <h1 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white mb-4">
+    <div className="th-data-fade-in flex-1 w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 py-4 sm:py-5">
+      <h1 className="font-display font-bold text-[20px] sm:text-[24px] tracking-[0.03em] uppercase text-white mb-4">
         MEU PERFIL &nbsp;•&nbsp; {user.displayName.toUpperCase()}
       </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-[295px_1fr_305px] gap-4 items-start">
         <aside className="hud-panel rounded-[6px] p-4">
           <div className="flex items-start gap-3.5 pb-4 border-b border-[#1C2D3F]">
-            <div className="w-[68px] h-[68px] rounded-[4px] border-2 border-[#3E5872] bg-[#0B121A] overflow-hidden shrink-0">
-              <img
+            <div className="w-[68px] h-[68px] aspect-square rounded-[4px] border-2 border-[#3E5872] bg-[#0B121A] overflow-hidden shrink-0">
+              <TacticalImage
                 src={
                   user.discordAvatarUrl ||
                   getVisualAssetForGame(selectedGame, gp.avatarItem || user.avatarAgent, gp.roleName, 'icon')
                 }
+                fallbackSrc={getVisualAssetForGame(selectedGame, undefined, gp.roleName, 'icon')}
                 alt={user.displayName}
-                className="w-full h-full object-cover"
+                width={68}
+                height={68}
+                className="w-full h-full aspect-square object-cover"
               />
             </div>
             <div className="min-w-0">
@@ -364,7 +394,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingStats(true)}
-                      className="text-[10px] px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
+                      className="min-h-[36px] lg:min-h-0 text-[10px] px-2.5 lg:px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
                     >
                       {user.steamId ? 'Editar' : 'Informar'}
                     </button>
@@ -386,7 +416,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       <button
                         type="button"
                         onClick={onOpenVerifyRiot}
-                        className="text-[10px] px-2 py-0.5 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-semibold shrink-0 cursor-pointer"
+                        className="min-h-[36px] lg:min-h-0 text-[10px] px-2.5 lg:px-2 py-0.5 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-semibold shrink-0 cursor-pointer"
                       >
                         Verificar
                       </button>
@@ -394,7 +424,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditingStats(true)}
-                        className="text-[10px] px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
+                        className="min-h-[36px] lg:min-h-0 text-[10px] px-2.5 lg:px-2 py-0.5 rounded bg-[#182738] hover:bg-[#23384F] border border-[#2E465E] text-white font-semibold shrink-0 cursor-pointer"
                       >
                         {user.riotId ? 'Editar' : 'Informar'}
                       </button>
@@ -410,7 +440,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <button
                       type="button"
                       onClick={handleLinkDiscord}
-                      className="text-[10px] px-2 py-0.5 rounded bg-[#5865F2] hover:bg-[#6673F5] text-white font-semibold shrink-0 cursor-pointer"
+                      className="min-h-[36px] lg:min-h-0 text-[10px] px-2.5 lg:px-2 py-0.5 rounded bg-[#5865F2] hover:bg-[#6673F5] text-white font-semibold shrink-0 cursor-pointer"
                     >
                       Conectar
                     </button>
@@ -429,18 +459,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <button
             type="button"
             onClick={onEditProfile}
-            className="w-full h-9 rounded-[3px] bg-[#131F2C] hover:bg-[#1B2C3E] border border-[#2D4257] font-display font-bold text-[12px] tracking-[0.05em] uppercase text-[#E4ECF4] transition cursor-pointer"
+            className="th-press w-full min-h-[44px] lg:min-h-0 lg:h-9 rounded-none bg-[#131F2C] hover:bg-[#1B2C3E] border-2 border-[#2D4257] hover:border-[#415F7C] font-display font-bold text-[12px] tracking-[0.05em] uppercase text-[#E4ECF4] cursor-pointer"
           >
             EDITAR PERFIL & PREFERÊNCIAS
           </button>
         </aside>
 
-        <section className="hud-panel rounded-[6px] p-4">
+        <section className="hud-panel rounded-[6px] p-4 relative overflow-hidden">
+          <PanelRefreshBar active={isUpdatingStats} label="Atualizando estatísticas" />
           <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight">
-                  ESTATÍSTICAS ({meta.shortName})
+                <h2 className="font-display font-bold text-[16px] tracking-[0.04em] uppercase text-white leading-tight flex items-center gap-2">
+                  <span>ESTATÍSTICAS</span>
+                  <span
+                    style={{
+                      color: 'var(--th-game-accent)',
+                      borderColor: 'var(--th-game-accent-border)',
+                      backgroundColor: 'var(--th-game-accent-soft)',
+                    }}
+                    className="px-1.5 py-0.5 rounded-[2px] border text-[10px] font-display font-bold tracking-[0.06em] th-game-accent-transition"
+                  >
+                    {meta.shortName}
+                  </span>
                 </h2>
                 {gp.statsVerified ? (
                   <span className="px-2 py-0.5 rounded bg-[#2DD4A0]/15 border border-[#2DD4A0]/40 text-[10px] font-semibold text-[#2DD4A0]">
@@ -461,7 +502,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <button
               type="button"
               onClick={() => setEditingStats((v) => !v)}
-              className="h-8 px-3 rounded-[3px] bg-[#131F2C] hover:bg-[#1B2C3E] border border-[#2D4257] text-[11px] font-display font-bold uppercase tracking-[0.04em] text-[#E4ECF4] inline-flex items-center gap-1.5 cursor-pointer"
+              className="th-press min-h-[44px] lg:min-h-0 lg:h-8 px-3 rounded-none bg-[#131F2C] hover:bg-[#1B2C3E] border-2 border-[#2D4257] hover:border-[#415F7C] text-[11px] font-display font-bold uppercase tracking-[0.04em] text-[#E4ECF4] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5 text-[#FF4655]" />
               <span>{editingStats ? 'Fechar Edição' : 'Preencher / Editar Stats'}</span>
@@ -678,14 +719,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingStats(false)}
-                  className="px-3.5 h-8 rounded bg-[#131F2C] border border-[#2B4055] text-[#C8D5E3] cursor-pointer"
+                  className="th-press min-h-[44px] lg:min-h-0 px-3.5 lg:h-8 rounded-none bg-[#131F2C] hover:bg-[#192838] border-2 border-[#2B4055] text-[#C8D5E3] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingStats}
-                  className="px-4 h-8 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-60"
+                  className="th-press min-h-[44px] lg:min-h-0 px-4 lg:h-8 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-60"
                 >
                   {savingStats ? 'SALVANDO...' : 'SALVAR ESTATÍSTICAS'}
                 </button>
@@ -694,12 +735,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           )}
 
           {selectedGame === 'LOL' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+            <div key={`${choreoKey}-lol-stats`} className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+              {(() => {
+                const c0 = getItemProps(0);
+                return (
+              <div
+                style={c0.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c0.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   KDA
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.kda ?? gp.kdRatio ?? 0).toFixed(2)}
                 </div>
                 <span
@@ -718,34 +765,58 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       : 'Aguardando dados'}
                 </span>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c1 = getItemProps(1);
+                return (
+              <div
+                style={c1.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c1.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   WIN RATE
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.winRate ?? 0).toFixed(1)}%
                 </div>
                 <div className="mt-1 text-[11px] text-[#8DA2B6]">
                   {gp.wins ?? 0}V / {gp.losses ?? 0}D
                 </div>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c2 = getItemProps(2);
+                return (
+              <div
+                style={c2.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c2.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   CS / MIN
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.csPerMin ?? 0).toFixed(1)}
                 </div>
                 <div className="mt-1 text-[11px] text-[#8DA2B6]">Farm por minuto</div>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c3 = getItemProps(3);
+                return (
+              <div
+                style={c3.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c3.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   {gp.roleName.toLowerCase().includes('sup') && (gp.visionPerMin ?? 0) > 0 ? 'VISÃO / MIN' : 'KP %'}
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {gp.roleName.toLowerCase().includes('sup') && (gp.visionPerMin ?? 0) > 0
                     ? (gp.visionPerMin ?? 0).toFixed(2)
                     : `${(gp.kpPct ?? 0).toFixed(1)}%`}
@@ -756,14 +827,22 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     : 'Participação em abates'}
                 </div>
               </div>
+                );
+              })()}
             </div>
           ) : (
-            <div className={`grid grid-cols-2 ${selectedGame === 'CS2' ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-2.5 mb-4`}>
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+            <div key={`${choreoKey}-fps-stats`} className={`grid grid-cols-2 ${selectedGame === 'CS2' ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-2.5 mb-4`}>
+              {(() => {
+                const c0 = getItemProps(0);
+                return (
+              <div
+                style={c0.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c0.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   K/D RATIO
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.kdRatio ?? 0).toFixed(2)}
                 </div>
                 <span
@@ -782,50 +861,82 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       : 'Aguardando dados'}
                 </span>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c1 = getItemProps(1);
+                return (
+              <div
+                style={c1.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c1.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   WIN RATE
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.winRate ?? 0).toFixed(1)}%
                 </div>
                 <div className="mt-1 text-[11px] text-[#8DA2B6]">
                   {gp.wins ?? 0}V / {gp.losses ?? 0}D
                 </div>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c2 = getItemProps(2);
+                return (
+              <div
+                style={c2.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c2.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   ADR
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.adr ?? 0).toFixed(1)}
                 </div>
                 <div className="mt-1 text-[11px] text-[#8DA2B6]">Dano médio</div>
               </div>
+                );
+              })()}
 
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {(() => {
+                const c3 = getItemProps(3);
+                return (
+              <div
+                style={c3.style}
+                className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c3.className}`.trim()}
+              >
                 <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                   HS %
                 </div>
-                <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                   {(gp.hsPct ?? 0).toFixed(1)}%
                 </div>
                 <div className="mt-1 text-[11px] text-[#8DA2B6]">Headshots</div>
               </div>
+                );
+              })()}
 
-              {selectedGame === 'CS2' && (
-                <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center">
+              {selectedGame === 'CS2' && (() => {
+                const c4 = getItemProps(4);
+                return (
+                <div
+                  style={c4.style}
+                  className={`col-span-2 sm:col-span-1 rounded-[4px] bg-[#121D29] border border-[#223548] p-3 text-center ${c4.className}`.trim()}
+                >
                   <div className="font-display font-semibold text-[11px] tracking-[0.05em] uppercase text-[#93A7BA]">
                     RATING
                   </div>
-                  <div className="font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums">
+                  <div className={`font-display font-bold text-[26px] text-white leading-tight mt-0.5 tabular-nums${statPulseClass}`}>
                     {(gp.rating ?? 0).toFixed(2)}
                   </div>
                   <div className="mt-1 text-[11px] text-[#8DA2B6]">Desempenho</div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
 
@@ -834,22 +945,33 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {meta.highlightsTitle}
             </h3>
             {(!gp.topItems || gp.topItems.length === 0) ? (
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
-                Nenhum destaque atualizado ainda para {meta.shortName}. Preencha em <strong>Preencher / Editar Stats</strong> ou informe seu {meta.identityLabel} e clique em{' '}
-                <strong>ATUALIZAR ESTATÍSTICAS</strong> abaixo.
-              </div>
+              <EmptyState
+                testId="empty-profile-highlights"
+                compact
+                icon={<Crosshair className="w-3.5 h-3.5" />}
+                title="Sem destaques carregados ainda"
+                description="Você pode manter seu elo, função e preferências atualizados manualmente sem travar seu perfil."
+                actionLabel="Editar perfil"
+                onAction={onEditProfile}
+              />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {gp.topItems.slice(0, 3).map((item) => (
+                {gp.topItems.slice(0, 3).map((item, idx) => {
+                  const choreo = getItemProps(idx + 1);
+                  return (
                   <div
-                    key={item.slug}
-                    className="rounded-[4px] bg-[#121D29] border border-[#223548] p-3"
+                    key={`${choreoKey}-hl-${item.slug}`}
+                    style={choreo.style}
+                    className={`rounded-[4px] bg-[#121D29] border border-[#223548] p-3 ${choreo.className}`.trim()}
                   >
                     <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#1E2F41]">
-                      <img
+                      <TacticalImage
                         src={getVisualAssetForGame(selectedGame, item.slug, gp.roleName, 'icon')}
+                        fallbackSrc={getVisualAssetForGame(selectedGame, undefined, gp.roleName, 'icon')}
                         alt={item.name}
-                        className="w-9 h-9 rounded-[4px] object-cover border border-[#344B61] bg-[#0B121A]"
+                        width={36}
+                        height={36}
+                        className="w-9 h-9 aspect-square rounded-[4px] object-cover border border-[#344B61] bg-[#0B121A] shrink-0"
                       />
                       <div className="leading-tight">
                         <div className="text-[13px] font-semibold text-white capitalize">
@@ -869,7 +991,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -879,35 +1002,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               HISTÓRICO DE PARTIDAS RECENTES ({meta.shortName})
             </h3>
             {matches.filter((m) => (m.game || 'VALORANT') === selectedGame).length === 0 ? (
-              <div className="rounded-[4px] bg-[#121D29] border border-[#223548] p-4 text-[12px] text-[#8DA2B6]">
-                Nenhuma partida de {meta.shortName} registrada ainda. Atualize suas estatísticas ou registre uma partida pelo menu de configurações.
-              </div>
+              <EmptyState
+                testId="empty-profile-matches"
+                compact
+                icon={<Trophy className="w-3.5 h-3.5" />}
+                title="Nenhuma partida registrada ainda"
+                description="Enquanto joga com seu squad, você pode manter seu elo e preferências atualizados no perfil."
+                actionLabel="Editar perfil"
+                onAction={onEditProfile}
+              />
             ) : (
               <div className="space-y-2">
                 {matches
                   .filter((m) => (m.game || 'VALORANT') === selectedGame)
                   .slice(0, 5)
-                  .map((m) => {
+                  .map((m, idx) => {
                   const isWin = m.result === 'VITÓRIA';
                   const mGame = m.game || selectedGame;
                   const unit = GAME_META[mGame].pointsUnit;
+                  const choreo = getItemProps(idx);
                   return (
                     <button
-                      key={m.id}
+                      key={`${choreoKey}-m-${m.id}`}
                       type="button"
+                      style={choreo.style}
                       onClick={() => onSelectMatch(m)}
                       title="Clique para avaliar os parceiros desta partida"
-                      className={`w-full rounded-[3px] px-3 py-2 border-l-[3px] flex items-center justify-between transition cursor-pointer text-left ${
+                      className={`w-full min-h-[44px] rounded-[3px] px-3 py-2 border-l-[3px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 transition cursor-pointer text-left ${
                         isWin
                           ? 'bg-[#12312C]/80 hover:bg-[#163D36] border-l-[#2DD4A0] border border-[#214D44]'
                           : 'bg-[#361A20]/80 hover:bg-[#432028] border-l-[#FF4655] border border-[#592A33]'
-                      }`}
+                      } ${choreo.className}`.trim()}
                     >
                       <div className="flex items-center gap-3">
-                        <img
+                        <TacticalImage
                           src={getVisualAssetForGame(mGame, m.agent, gp.roleName, 'icon')}
+                          fallbackSrc={getVisualAssetForGame(mGame, undefined, gp.roleName, 'icon')}
                           alt={m.agent}
-                          className="w-7 h-7 rounded-[3px] object-cover border border-white/15 bg-[#0B121A]"
+                          width={28}
+                          height={28}
+                          className="w-7 h-7 aspect-square rounded-[3px] object-cover border border-white/15 bg-[#0B121A] shrink-0"
                         />
                         <div className="text-[12px] font-medium">
                           <span
@@ -942,7 +1076,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             type="button"
             disabled={syncing}
             onClick={handleForceSync}
-            className="mt-3.5 w-full h-9 rounded-[3px] bg-[#131F2C] hover:bg-[#1B2C3E] border border-[#2D4257] font-display font-bold text-[12px] tracking-[0.06em] uppercase text-[#E4ECF4] inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+            className="th-press mt-3.5 w-full min-h-[44px] lg:min-h-0 lg:h-9 rounded-none bg-[#131F2C] hover:bg-[#1B2C3E] border-2 border-[#2D4257] hover:border-[#415F7C] font-display font-bold text-[12px] tracking-[0.06em] uppercase text-[#E4ECF4] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? 'SINCRONIZANDO...' : 'ATUALIZAR ESTATÍSTICAS'}</span>

@@ -1,18 +1,17 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 @layer base {
-  :root {
-    --font-display: 'Barlow Condensed', sans-serif;
-    --font-brand: 'Chakra Petch', sans-serif;
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  html {
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #090f15;
-    color: #eef3f8;
+    background-color: var(--th-bg-canvas);
+    color: var(--th-text-primary);
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 
@@ -24,26 +23,26 @@
   font-family: var(--font-brand);
 }
 
-/* Fundo tático com grade sutil + iluminação radial exatamente como nas imagens */
+/* Fundo tático com grade sutil + iluminação radial */
 .tactical-bg {
-  background-color: #090f15;
+  background-color: var(--th-bg-canvas);
   background-image:
-    radial-gradient(ellipse 80% 55% at 50% 42%, rgba(22, 42, 62, 0.36) 0%, rgba(9, 15, 21, 0) 75%),
-    linear-gradient(to right, rgba(130, 165, 200, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(130, 165, 200, 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 54px 54px, 54px 54px;
+    radial-gradient(ellipse 80% 55% at 50% 42%, var(--th-bg-radial-glow) 0%, rgba(9, 15, 21, 0) 75%),
+    linear-gradient(to right, var(--th-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--th-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, var(--th-grid-size) var(--th-grid-size), var(--th-grid-size) var(--th-grid-size);
 }
 
 /* Painéis HUD */
 .hud-panel {
-  background: linear-gradient(180deg, rgba(14, 24, 34, 0.94) 0%, rgba(11, 19, 28, 0.96) 100%);
-  border: 1px solid #1e3042;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: linear-gradient(180deg, var(--th-surface-panel-top) 0%, var(--th-surface-panel-bottom) 100%);
+  border: var(--th-border-width-hairline) solid var(--th-border-subtle);
+  box-shadow: var(--th-shadow-panel);
 }
 
 .hud-card {
-  background: linear-gradient(180deg, rgba(18, 29, 41, 0.92) 0%, rgba(14, 23, 33, 0.94) 100%);
-  border: 1px solid #23374b;
+  background: linear-gradient(180deg, var(--th-surface-card-top) 0%, var(--th-surface-card-bottom) 100%);
+  border: var(--th-border-width-hairline) solid var(--th-border-card);
 }
 
 /* Cantoneiras táticas para telas de Login/Cadastro */
@@ -63,35 +62,821 @@
   width: 6px;
 }
 .custom-scroll::-webkit-scrollbar-track {
-  background: rgba(12, 20, 29, 0.5);
-  border-radius: 3px;
+  background: var(--th-scroll-track);
+  border-radius: var(--th-radius-control);
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: #273c51;
-  border-radius: 3px;
+  background: var(--th-scroll-thumb);
+  border-radius: var(--th-radius-control);
 }
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: #36526e;
+  background: var(--th-scroll-thumb-hover);
 }
 
-/* Tab ativa na navbar com glow inferior vermelho */
+/* Tab ativa na navbar com wash vermelho sutil (barra inferior gerenciada pelo indicador deslizante) */
 .nav-tab-active {
-  color: #ffffff;
-  background: linear-gradient(180deg, rgba(255, 70, 85, 0) 35%, rgba(255, 70, 85, 0.22) 100%);
+  color: var(--th-text-brand);
+  background: linear-gradient(180deg, rgba(255, 70, 85, 0) 35%, var(--th-accent-red-soft) 100%);
   position: relative;
 }
-.nav-tab-active::after {
+
+.nav-sliding-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--th-border-width-sharp);
+  border-radius: 0;
+  background: var(--th-accent-red);
+  box-shadow: 0 0 12px var(--th-accent-red-glow);
+  transform-origin: left center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.nav-sliding-indicator--ready {
+  transition: transform var(--th-duration-normal) var(--th-ease-tactical);
+}
+
+@keyframes th-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-page-enter {
+  animation: th-page-enter var(--th-duration-normal) var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+/* Dropdown do seletor de jogos (origem topo esquerdo, apenas GPU) */
+.th-game-menu {
+  transform-origin: top left;
+  opacity: 0;
+  transform: scale(0.98) translate3d(0, -2px, 0);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--th-duration-fast) var(--th-ease-out),
+    transform var(--th-duration-fast) var(--th-ease-out),
+    visibility 0ms linear var(--th-duration-fast);
+  overscroll-behavior: contain;
+  will-change: transform, opacity;
+}
+
+.th-game-menu[data-open='true'] {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 170ms var(--th-ease-out),
+    transform 170ms var(--th-ease-out),
+    visibility 0ms linear 0ms;
+}
+
+.th-game-accent-transition {
+  transition:
+    color 180ms var(--th-ease-out),
+    background-color 180ms var(--th-ease-out),
+    border-color 180ms var(--th-ease-out);
+}
+
+@keyframes th-game-item-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-game-choreo-item {
+  animation: th-game-item-enter 170ms var(--th-ease-out) var(--th-choreo-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+.th-media-fade {
+  opacity: 0;
+  transition: opacity var(--th-duration-fast) var(--th-ease-out);
+}
+
+.th-media-fade[data-loaded='true'] {
+  opacity: 1;
+}
+
+/* Skeletons estruturais e barra discreta de atualização (60fps GPU-only) */
+.th-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #151e2c;
+  border: 1px solid rgba(46, 70, 94, 0.45);
+  border-radius: var(--th-radius-sharp);
+}
+
+.th-skeleton::after {
   content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(105deg, transparent 20%, rgba(184, 199, 214, 0.085) 50%, transparent 80%);
+  animation: th-skeleton-shimmer 1.5s linear infinite;
+  will-change: transform;
+}
+
+@keyframes th-skeleton-shimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes th-refresh-bar-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+.th-refresh-bar-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--th-border-width-sharp);
+  overflow: hidden;
+  background: rgba(255, 70, 85, 0.14);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.th-refresh-bar-indicator {
+  width: 42%;
+  height: 100%;
+  background: var(--th-accent-red);
+  box-shadow: 0 0 8px var(--th-accent-red-glow);
+  animation: th-refresh-bar-sweep 1.1s var(--th-ease-in-out) infinite;
+  will-change: transform;
+}
+
+@keyframes th-stat-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.th-stat-updating {
+  animation: th-stat-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes th-data-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.th-data-fade-in {
+  animation: th-data-fade-in var(--th-duration-fast) var(--th-ease-out) both;
+}
+
+/* Etapa 5: Animações interativas da tela Lobby & Busca (60fps GPU-only) */
+@keyframes th-lobby-scan {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+.th-lobby-scan-track {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2px;
-  background: #ff4655;
-  box-shadow: 0 0 12px rgba(255, 70, 85, 0.8);
+  height: var(--th-border-width-sharp);
+  overflow: hidden;
+  background: rgba(255, 70, 85, 0.18);
+  pointer-events: none;
 }
 
-/* Botão com chanfro vermelho no canto inferior direito (Imagem 5) */
+.th-lobby-scan-bar {
+  width: 38%;
+  height: 100%;
+  background: var(--th-accent-red);
+  box-shadow: 0 0 8px var(--th-accent-red-glow);
+  animation: th-lobby-scan 1.35s var(--th-ease-in-out) infinite;
+  will-change: transform;
+}
+
+@keyframes th-slot-border-pulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.th-slot-search-border {
+  animation: th-slot-border-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes th-slot-plus-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.th-slot-search-plus {
+  animation: th-slot-plus-pulse 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes th-banner-slot-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.th-banner-slot-in {
+  animation: th-banner-slot-in var(--th-duration-modal) var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes th-banner-border-flash {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.th-banner-border-flash {
+  animation: th-banner-border-flash 260ms var(--th-ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes th-banner-slot-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.th-banner-slot-out {
+  animation: th-banner-slot-out var(--th-duration-fast) var(--th-ease-out) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes th-empty-slot-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.th-empty-slot-enter {
+  animation: th-empty-slot-enter var(--th-duration-fast) var(--th-ease-out) both;
+}
+
+.th-banner-art-wrap {
+  transition: transform var(--th-duration-normal) var(--th-ease-out);
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .group:hover .th-banner-art-wrap {
+    transform: scale(1.03);
+  }
+}
+
+/* Etapa 6: Modais, diálogos de confirmação e popovers (60fps GPU-only) */
+@keyframes th-modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes th-modal-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.th-modal-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: th-modal-backdrop-in 190ms var(--th-ease-out) both;
+  will-change: opacity;
+}
+
+.th-modal-backdrop[data-exiting='true'] {
+  animation: th-modal-backdrop-out var(--th-duration-fast) var(--th-ease-out) forwards;
+}
+
+@keyframes th-modal-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes th-modal-panel-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.98);
+  }
+}
+
+.th-modal-panel {
+  border-width: var(--th-border-width-sharp);
+  border-style: solid;
+  border-color: #2d445b;
+  border-radius: 0;
+  animation: th-modal-panel-in 210ms var(--th-ease-out) both;
+  overscroll-behavior: contain;
+  will-change: transform, opacity;
+}
+
+.th-modal-panel[data-exiting='true'] {
+  animation: th-modal-panel-out var(--th-duration-fast) var(--th-ease-out) forwards;
+}
+
+.th-popover-top-right {
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.98) translate3d(0, -2px, 0);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--th-duration-fast) var(--th-ease-out),
+    transform var(--th-duration-fast) var(--th-ease-out),
+    visibility 0ms linear var(--th-duration-fast);
+  overscroll-behavior: contain;
+  will-change: transform, opacity;
+}
+
+.th-popover-top-right[data-open='true'] {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 170ms var(--th-ease-out),
+    transform 170ms var(--th-ease-out),
+    visibility 0ms linear 0ms;
+}
+
+/* Etapa 7: Toasts táticos e microinterações de botões, inputs, cards e filtros */
+@keyframes th-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes th-toast-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+}
+
+@keyframes th-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.th-toast-item {
+  animation: th-toast-in 180ms var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+.th-toast-item[data-exiting='true'] {
+  animation: th-toast-out 140ms var(--th-ease-out) forwards;
+}
+
+.th-toast-progress {
+  transform-origin: left center;
+  animation-name: th-toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+.th-press {
+  transition:
+    transform 100ms var(--th-ease-out),
+    color var(--th-duration-fast) var(--th-ease-out),
+    background-color var(--th-duration-fast) var(--th-ease-out),
+    border-color var(--th-duration-fast) var(--th-ease-out);
+}
+
+.th-press:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.th-press:disabled {
+  cursor: not-allowed;
+}
+
+.th-press:focus-visible {
+  outline: 2px solid var(--th-accent-red);
+  outline-offset: 2px;
+}
+
+.th-input {
+  border-width: var(--th-border-width-sharp);
+  border-style: solid;
+  border-color: #263b50;
+  border-radius: 0;
+  transition:
+    border-color var(--th-duration-fast) var(--th-ease-out),
+    background-color var(--th-duration-fast) var(--th-ease-out);
+}
+
+.th-input:focus {
+  outline: none;
+  border-color: var(--th-accent-red);
+}
+
+.th-card-interactive {
+  border-width: var(--th-border-width-sharp);
+  border-style: solid;
+  border-color: #22364a;
+  border-radius: 0;
+  transition:
+    border-color var(--th-duration-fast) var(--th-ease-out),
+    background-color var(--th-duration-fast) var(--th-ease-out);
+}
+
+@media (hover: hover) {
+  .th-card-interactive:hover {
+    border-color: #3e6080;
+    background-color: rgba(20, 32, 46, 0.96);
+  }
+}
+
+@keyframes th-list-filter-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-list-filter-enter {
+  animation: th-list-filter-enter 160ms var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes th-copy-pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.th-copy-confirmed {
+  animation: th-copy-pop 140ms var(--th-ease-out) both;
+}
+
+/* Etapa 8: Estados vazios (EmptyState) e páginas de erro personalizadas */
+.th-error-card {
+  border-width: var(--th-border-width-sharp);
+  border-style: solid;
+  border-color: #24384c;
+  border-radius: 0;
+}
+
+.th-error-art-frame {
+  background-color: #070a0f;
+  border-width: var(--th-border-width-sharp);
+  border-style: solid;
+  border-color: #1f3245;
+  border-radius: 0;
+}
+
+@keyframes th-error-art-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.th-error-art-enter {
+  animation: th-error-art-in 200ms var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes th-error-copy-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-error-copy-enter {
+  animation: th-error-copy-in 180ms var(--th-ease-out) var(--th-stagger-step) both;
+  will-change: transform, opacity;
+}
+
+@keyframes th-empty-state-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-empty-state-enter {
+  animation: th-empty-state-in 180ms var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+/* Etapa 9: Responsividade mobile/tablet, drawers táticos e carrossel scroll-snap */
+@keyframes th-drawer-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes th-drawer-left-in {
+  from {
+    opacity: 0.6;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.th-drawer-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: th-drawer-backdrop-in 180ms var(--th-ease-out) both;
+  will-change: opacity;
+}
+
+.th-drawer-panel-left {
+  border-right-width: var(--th-border-width-sharp);
+  border-right-style: solid;
+  border-right-color: #263c52;
+  border-radius: 0;
+  animation: th-drawer-left-in 180ms var(--th-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 767px) {
+  .th-lobby-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.875rem;
+    padding-bottom: 0.375rem;
+    scrollbar-width: none;
+  }
+  .th-lobby-carousel::-webkit-scrollbar {
+    display: none;
+  }
+  .th-lobby-carousel > * {
+    flex: 0 0 78%;
+    max-width: 268px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-page-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  .nav-sliding-indicator--ready {
+    transition: none;
+  }
+
+  .th-game-menu,
+  .th-game-menu[data-open='true'] {
+    transition: none;
+    transform: none;
+  }
+
+  .th-game-choreo-item {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-media-fade {
+    transition: none;
+    opacity: 1;
+  }
+
+  .th-game-accent-transition {
+    transition: none;
+  }
+
+  .th-skeleton::after {
+    animation: none;
+    display: none;
+  }
+
+  .th-refresh-bar-indicator {
+    animation: none;
+    width: 100%;
+    transform: none;
+    opacity: 0.7;
+    will-change: auto;
+  }
+
+  .th-stat-updating {
+    animation: none;
+    opacity: 0.78;
+  }
+
+  .th-data-fade-in {
+    animation: none;
+    opacity: 1;
+  }
+
+  .th-lobby-scan-bar {
+    animation: none;
+    width: 100%;
+    transform: none;
+    opacity: 0.72;
+    will-change: auto;
+  }
+
+  .th-slot-search-border {
+    animation: none;
+    opacity: 0.82;
+  }
+
+  .th-slot-search-plus {
+    animation: none;
+    opacity: 0.95;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-banner-slot-in,
+  .th-banner-slot-out,
+  .th-empty-slot-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-banner-border-flash {
+    animation: none;
+    opacity: 0;
+  }
+
+  .th-banner-art-wrap {
+    transition: none;
+    transform: none !important;
+  }
+
+  .th-modal-backdrop,
+  .th-modal-backdrop[data-exiting='true'],
+  .th-modal-panel,
+  .th-modal-panel[data-exiting='true'] {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-popover-top-right,
+  .th-popover-top-right[data-open='true'] {
+    transition: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-toast-item,
+  .th-toast-item[data-exiting='true'],
+  .th-list-filter-enter,
+  .th-copy-confirmed {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .th-toast-progress {
+    animation: none;
+    transform: scaleX(1);
+    will-change: auto;
+  }
+
+  .th-press:not(:disabled):active {
+    transform: none;
+  }
+
+  .th-error-art-enter,
+  .th-error-copy-enter,
+  .th-empty-state-enter,
+  .th-drawer-backdrop,
+  .th-drawer-panel-left {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Botão com chanfro vermelho no canto inferior direito */
 .btn-corner-accent {
   position: relative;
 }
@@ -102,5 +887,5 @@
   bottom: 0;
   width: 7px;
   height: 7px;
-  background: linear-gradient(135deg, transparent 50%, #ff4655 50%);
+  background: linear-gradient(135deg, transparent 50%, var(--th-accent-red) 50%);
 }

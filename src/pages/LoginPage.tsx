@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, SlidersHorizontal, MonitorCheck, Users, Crosshair, Check } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { TopNavbar } from '../components/TopNavbar';
+import { PageTransition } from '../components/PageTransition';
 import type { AppRoute, UserProfile } from '../types';
 import { api } from '../services/api';
 
@@ -96,9 +97,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
         <div className="text-lg leading-none mt-1">+</div>
       </div>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
+      <PageTransition routeKey="login" className="flex-1 flex flex-col">
+        <main className="flex-1 flex items-center justify-center px-3.5 sm:px-4 py-5 sm:py-8">
         <div className="w-full max-w-[830px] grid grid-cols-1 md:grid-cols-[1fr_1.03fr] gap-5 items-stretch">
-          <section className="relative bg-[#0D1620]/90 border border-[#233649] p-8 flex flex-col justify-between overflow-hidden">
+          <section
+            data-testid="login-hero-card"
+            className="order-2 md:order-1 relative bg-[#0D1620]/90 border border-[#233649] p-5 sm:p-8 flex flex-col justify-between overflow-hidden"
+          >
             <CornerBrackets color="border-[#3E5871]" />
 
             <svg
@@ -114,7 +119,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
             <div className="relative z-10">
               <BrandLogo size="lg" showWordmark={false} />
 
-              <h1 className="mt-7 font-display font-bold text-[36px] leading-[1.03] tracking-[0.02em] uppercase text-white">
+              <h1 className="mt-5 sm:mt-7 font-display font-bold text-[28px] sm:text-[36px] leading-[1.03] tracking-[0.02em] uppercase text-white">
                 ENCONTRE SEU DUO
                 <br />
                 OU TIME IDEAL
@@ -152,9 +157,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
             </div>
           </section>
 
-          <section className="relative bg-[#0D1620]/95 border border-[#2A4258] p-1.5">
+          <section
+            data-testid="login-form-card"
+            className="order-1 md:order-2 relative bg-[#0D1620]/95 border border-[#2A4258] p-1.5"
+          >
             <CornerBrackets color="border-[#527494]" />
-            <div className="border border-[#1A2B3B] bg-[#0E1722]/95 p-7 h-full flex flex-col justify-center">
+            <div className="border border-[#1A2B3B] bg-[#0E1722]/95 p-5 sm:p-7 h-full flex flex-col justify-center">
               <h2 className="font-display font-bold text-[24px] tracking-[0.03em] uppercase text-white">
                 ACESSAR CONTA
               </h2>
@@ -179,7 +187,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                   type="button"
                   disabled={loading}
                   onClick={handleDiscordLogin}
-                  className="w-full h-10 rounded-[3px] bg-[#5865F2] hover:bg-[#6673F5] text-white font-display font-bold text-[13px] tracking-[0.05em] uppercase flex items-center justify-center gap-2.5 transition cursor-pointer disabled:opacity-60"
+                  className="w-full h-11 md:h-10 rounded-[3px] bg-[#5865F2] hover:bg-[#6673F5] text-white font-display font-bold text-[13px] tracking-[0.05em] uppercase flex items-center justify-center gap-2.5 transition cursor-pointer disabled:opacity-60"
                 >
                   <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white">
                     <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
@@ -191,7 +199,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                   type="button"
                   disabled={loading}
                   onClick={handleTrackerEntry}
-                  className="btn-corner-accent w-full h-10 rounded-[3px] bg-[#121D29] hover:bg-[#192837] border border-[#FF4655]/85 text-white font-display font-bold text-[13px] tracking-[0.05em] uppercase flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                  className="btn-corner-accent w-full h-11 md:h-10 rounded-[3px] bg-[#121D29] hover:bg-[#192837] border border-[#FF4655]/85 text-white font-display font-bold text-[13px] tracking-[0.05em] uppercase flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                 >
                   <Crosshair className="w-4 h-4 text-[#FF4655]" />
                   <span>CADASTRAR COM RIOT ID</span>
@@ -216,7 +224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#324D66] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#5B7187]"
+                    className="th-input w-full h-11 md:h-10 px-3 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                     placeholder="seu@email.com"
                   />
                 </div>
@@ -232,12 +240,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full h-10 pl-3 pr-10 rounded-[3px] bg-[#131F2C] border border-[#2B4056] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#5B7187]"
+                      className="th-input w-full h-11 md:h-10 pl-3 pr-10 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                     />
                     <button
                       type="button"
+                      aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'}
                       onClick={() => setShowPass((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8DA2B6] hover:text-white cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-none text-[#8DA2B6] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
                     >
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -247,17 +256,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                 <div className="flex items-center justify-between pt-0.5">
                   <button
                     type="button"
+                    role="checkbox"
+                    aria-checked={keepConnected}
                     onClick={() => setKeepConnected((v) => !v)}
-                    className="inline-flex items-center gap-2 text-[11px] text-[#C8D5E3] cursor-pointer"
+                    className="th-press inline-flex items-center gap-2 text-[11px] text-[#C8D5E3] cursor-pointer"
                   >
                     <span
-                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center ${
+                      className={`w-4 h-4 rounded-none border-2 flex items-center justify-center transition-[color,background-color,border-color] duration-150 ease-out ${
                         keepConnected
                           ? 'bg-white border-white text-[#0D1620]'
                           : 'bg-[#131F2C] border-[#385068]'
                       }`}
                     >
-                      {keepConnected && <Check className="w-3 h-3 stroke-[3]" />}
+                      {keepConnected && <Check className="w-3 h-3 stroke-[3] th-copy-confirmed" />}
                     </span>
                     <span>Manter conectado</span>
                   </button>
@@ -276,7 +287,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase shadow-[0_6px_22px_rgba(255,61,78,0.28)] transition cursor-pointer disabled:opacity-60 mt-1"
+                  className="th-press w-full h-11 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase shadow-[0_6px_22px_rgba(255,61,78,0.28)] cursor-pointer disabled:opacity-60 mt-1"
                 >
                   {loading ? 'ENTRANDO...' : 'ENTRAR NA PLATAFORMA'}
                 </button>
@@ -295,7 +306,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, onAuthenticate
             </div>
           </section>
         </div>
-      </main>
+        </main>
+      </PageTransition>
     </div>
   );
 };

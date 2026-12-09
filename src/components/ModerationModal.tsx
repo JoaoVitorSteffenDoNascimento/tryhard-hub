@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, ShieldAlert, CheckCircle2, Archive } from 'lucide-react';
+import { Modal } from './Modal';
 import type { ReportRecord } from '../types';
 import { api } from '../services/api';
 
@@ -46,21 +47,32 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpd
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[680px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[#FBBF24]" />
-            <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-              {isModerator
-                ? 'Moderação • Denúncias'
-                : 'Minhas Denúncias'}
-            </h2>
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[680px]"
+      testId="moderation-modal"
+      ariaLabel={isModerator ? 'Moderação • Denúncias' : 'Minhas Denúncias'}
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#FBBF24]" />
+              <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+                {isModerator
+                  ? 'Moderação • Denúncias'
+                  : 'Minhas Denúncias'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={requestClose}
+              className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
         <div className="p-5 max-h-[520px] overflow-y-auto custom-scroll space-y-3">
           {error && (
@@ -145,7 +157,8 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({ onClose, onUpd
             ))
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

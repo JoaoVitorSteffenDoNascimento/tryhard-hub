@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { X, ShieldCheck, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Modal } from './Modal';
+import { TacticalImage } from './TacticalImage';
 import { api } from '../services/api';
 import type { UserProfile } from '../types';
 
@@ -72,23 +74,30 @@ export const RiotVerifyModal: React.FC<RiotVerifyModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[500px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
-            <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-              Verificar Posse da Conta Riot
-            </h2>
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[500px]"
+      testId="riot-verify-modal"
+      ariaLabel="Verificar Posse da Conta Riot"
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
+              <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+                Verificar Posse da Conta Riot
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={requestClose}
+              className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[#9FB2C5] hover:text-white cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
         <div className="p-5 space-y-4 text-[12px]">
           {error && (
@@ -153,10 +162,12 @@ export const RiotVerifyModal: React.FC<RiotVerifyModalProps> = ({
             <div className="space-y-3.5">
               <div className="rounded-[4px] bg-[#121D29] border border-[#2DD4A0]/40 p-3.5 flex items-center gap-3.5">
                 {challenge.targetCardArt && (
-                  <img
+                  <TacticalImage
                     src={challenge.targetCardArt}
                     alt={challenge.targetCardName}
-                    className="w-16 h-16 rounded-[4px] border border-[#3B5570] object-cover shrink-0 bg-[#0A1017]"
+                    width={64}
+                    height={64}
+                    className="w-16 h-16 aspect-square rounded-[4px] border border-[#3B5570] object-cover shrink-0 bg-[#0A1017]"
                   />
                 )}
                 <div>
@@ -206,7 +217,8 @@ export const RiotVerifyModal: React.FC<RiotVerifyModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

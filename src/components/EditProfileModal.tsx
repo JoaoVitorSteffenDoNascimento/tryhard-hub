@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { X, ShieldCheck, Download, Trash2 } from 'lucide-react';
+import { Modal } from './Modal';
+import { ConfirmDialog } from './ConfirmDialog';
 import type { GameCode, GameProfileData, UserProfile } from '../types';
 import {
   GAME_META,
@@ -169,16 +171,28 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[600px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-            Editar perfil e privacidade
-          </h2>
-          <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <>
+      <Modal
+        onClose={onClose}
+        maxWidthClass="max-w-[600px]"
+        testId="edit-profile-modal"
+        ariaLabel="Editar perfil e privacidade"
+      >
+        {({ requestClose }) => (
+          <>
+            <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+              <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+                Editar perfil e privacidade
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={requestClose}
+                className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-[12px] max-h-[82vh] overflow-y-auto custom-scroll">
           <div className="grid grid-cols-2 gap-3">
@@ -468,54 +482,49 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 <Download className="w-3 h-3" /> Baixar meus dados
               </button>
 
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="px-2.5 h-7 rounded bg-[#FF4655]/15 border border-[#FF4655]/40 text-[11px] text-[#FF8C96] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3 h-3" /> Excluir minha conta
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={handleDeleteLgpd}
-                    className="px-2.5 h-7 rounded bg-[#FF3D4E] text-[11px] text-white font-bold cursor-pointer"
-                  >
-                    Confirmar Exclusão Definitiva
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="px-2 h-7 rounded bg-[#162433] text-[11px] text-[#C8D5E3] cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="px-2.5 h-7 rounded-none bg-[#FF4655]/15 hover:bg-[#FF4655]/25 border border-[#FF4655]/40 text-[11px] text-[#FF8C96] inline-flex items-center gap-1 transition-[background-color] duration-150 ease-out cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" /> Excluir minha conta
+              </button>
             </div>
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-4 h-9 rounded bg-[#131F2C] border border-[#2B4055] text-[#C8D5E3] cursor-pointer"
+              onClick={requestClose}
+              className="px-4 h-9 rounded-none bg-[#131F2C] hover:bg-[#192838] border-2 border-[#2B4055] text-[#C8D5E3] hover:text-white transition-[color,background-color] duration-150 ease-out cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 h-9 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer"
+              className="px-5 h-9 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] transition-[color,background-color] duration-150 ease-out cursor-pointer disabled:opacity-60"
             >
               {saving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+          </>
+        )}
+      </Modal>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          testId="confirm-delete-account"
+          title="Excluir conta permanentemente?"
+          description="Sua conta, grupos criados e histórico na plataforma serão removidos de forma definitiva. Essa ação não pode ser desfeita."
+          confirmLabel="Excluir"
+          cancelLabel="Cancelar"
+          loading={saving}
+          onConfirm={handleDeleteLgpd}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
+    </>
   );
 };

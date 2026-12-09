@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { api, ApiError, getApiBase, getToken, setToken } from './services/api';
 import type {
   AppRoute,
@@ -24,6 +24,11 @@ import { RegisterMatchModal } from './components/RegisterMatchModal';
 import { ModerationModal } from './components/ModerationModal';
 import { RiotVerifyModal } from './components/RiotVerifyModal';
 import { ErrorPage, normalizeErrorCode, type ErrorCode } from './components/ErrorPage';
+import { PageTransition } from './components/PageTransition';
+import { LobbySkeleton, FindPartnersSkeleton, ProfileSkeleton } from './components/PageSkeletons';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { useToast } from './components/ToastProvider';
+import { prefersReducedMotion } from './styles/motion';
 import { GAME_META, resolveGameProfile, SLOT_ROLES_BY_GAME } from './constants/gameOptions';
 
 function errorCodeFromPath(pathname: string): ErrorCode | null {
@@ -77,7 +82,10 @@ export const App: React.FC = () => {
   );
   const [httpErrorCode, setHttpErrorCode] = useState<ErrorCode | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [booting, setBooting] = useState(true);
+  const [booting, setBooting] = useState<boolean>(() => Boolean(getToken()));
+  const [workspaceLoading, setWorkspaceLoading] = useState<boolean>(() => Boolean(getToken()));
+  const [refreshingData, setRefreshingData] = useState(false);
+  const [dataRefreshEpoch, setDataRefreshEpoch] = useState(0);
   const [selectedGame, setSelectedGame] = useState<GameCode>('VALORANT');
 
   const [players, setPlayers] = useState<UserProfile[]>([]);
@@ -101,13 +109,15 @@ export const App: React.FC = () => {
   const [matchModalTarget, setMatchModalTarget] = useState<MatchRecord | null | 'new'>(null);
   const [moderationOpen, setModerationOpen] = useState(false);
   const [riotVerifyOpen, setRiotVerifyOpen] = useState(false);
+  const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | null
+    | { kind: 'leave-group'; groupId: number; groupName: string }
+    | { kind: 'remove-member'; groupId: number; userId: number; displayName: string }
+  >(null);
 
-  const [toast, setToast] = useState('');
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3500);
-  }, []);
+  const { showToast } = useToast();
+  const gameRequestSeqRef = useRef(0);
 
   const navigate = useCallback((next: AppRoute) => {
     setHttpErrorCode(null);
@@ -202,9 +212,11 @@ export const App: React.FC = () => {
     const token = oauthToken || getToken();
     if (!token) {
       setBooting(false);
+      setWorkspaceLoading(false);
       return;
     }
 
+    setWorkspaceLoading(true);
     api
       .me()
       .then(async (res) => {
@@ -215,6 +227,7 @@ export const App: React.FC = () => {
         if (current === 'login' || current === 'register') {
           navigate('lobby');
         }
+        setBooting(false);
         await loadWorkspaceData(game, DEFAULT_FILTERS);
       })
       .catch((err) => {
@@ -223,10 +236,13 @@ export const App: React.FC = () => {
           setUser(null);
           navigate('login');
         } else {
-          showToast('Falha temporária ao carregar sessão. Tente atualizar a página.');
+          showToast('Falha temporária ao carregar sessão. Tente atualizar a página.', 'error');
         }
       })
-      .finally(() => setBooting(false));
+      .finally(() => {
+        setBooting(false);
+        setWorkspaceLoading(false);
+      });
   }, [loadWorkspaceData, navigate, showToast]);
 
   // SSE em tempo real para convites, atualizações de lobby e notificações
@@ -242,15 +258,15 @@ export const App: React.FC = () => {
     es.addEventListener('invite_received', (ev) => {
       try {
         const d = JSON.parse((ev as MessageEvent).data);
-        showToast(`Novo convite de ${d.inviterName} para ${d.groupName} (${d.compatibility}% compatível)!`);
+        showToast(`Novo convite de ${d.inviterName} para ${d.groupName} (${d.compatibility}% compatível)`, 'info');
       } catch {
-        showToast('Você recebeu um novo convite de grupo!');
+        showToast('Você recebeu um novo convite de grupo', 'info');
       }
       refresh();
     });
 
     es.addEventListener('group_updated', () => {
-      showToast('Seu lobby foi atualizado em tempo real!');
+      showToast('Seu lobby foi atualizado em tempo real', 'info');
       refresh();
     });
 
@@ -259,9 +275,9 @@ export const App: React.FC = () => {
     es.addEventListener('partner_online', (ev) => {
       try {
         const d = JSON.parse((ev as MessageEvent).data);
-        showToast(`${d.displayName} (${d.compatibility}% compatível) ficou online para jogar!`);
+        showToast(`${d.displayName} (${d.compatibility}% compatível) ficou disponível para jogar`, 'info');
       } catch {
-        showToast('Um parceiro compatível ficou ONLINE!');
+        showToast('Um parceiro compatível ficou online', 'info');
       }
       refresh();
     });
@@ -269,9 +285,9 @@ export const App: React.FC = () => {
     es.addEventListener('voice_room_ready', (ev) => {
       try {
         const d = JSON.parse((ev as MessageEvent).data);
-        showToast(`Bot Discord criou o canal temporário "${d.channelName}"!`);
+        showToast(`Canal temporário "${d.channelName}" criado no Discord`, 'success');
       } catch {
-        showToast('Canal de voz temporário criado no Discord!');
+        showToast('Canal de voz temporário criado no Discord', 'success');
       }
       refresh();
     });
@@ -286,18 +302,27 @@ export const App: React.FC = () => {
     setUser(loggedUser);
     const game = loggedUser.game || 'VALORANT';
     setSelectedGame(game);
-    await loadWorkspaceData(game, DEFAULT_FILTERS);
+    setWorkspaceLoading(true);
     navigate('lobby');
+    try {
+      await loadWorkspaceData(game, DEFAULT_FILTERS);
+    } finally {
+      setWorkspaceLoading(false);
+    }
   }
 
   async function handleLogout() {
     await api.logout().catch(() => {});
     setToken(null);
     setUser(null);
+    setWorkspaceLoading(false);
+    setRefreshingData(false);
     navigate('login');
   }
 
   async function handleGameChange(nextGame: GameCode) {
+    if (nextGame === selectedGame) return;
+    const reqId = ++gameRequestSeqRef.current;
     setSelectedGame(nextGame);
     const resetFilters: PartnerFilters = {
       ...filters,
@@ -305,38 +330,84 @@ export const App: React.FC = () => {
       role: 'Todas',
     };
     setFilters(resetFilters);
-    const res = await api.searchPlayers({ game: nextGame, ...resetFilters });
-    setPlayers(res.players);
-    setTotalOnline(res.totalOnline);
+    setRefreshingData(true);
+    try {
+      const res = await api.searchPlayers({ game: nextGame, ...resetFilters });
+      if (reqId === gameRequestSeqRef.current) {
+        setPlayers(res.players);
+        setTotalOnline(res.totalOnline);
+        setDataRefreshEpoch((e) => e + 1);
+      }
+    } catch {
+      // Erros de rede/API já disparam tratamento global ou mantêm fallback local sem travar troca
+    } finally {
+      if (reqId === gameRequestSeqRef.current) {
+        setRefreshingData(false);
+      }
+    }
   }
 
   async function handleApplyFilters(nextFilters: PartnerFilters) {
+    const reqId = ++gameRequestSeqRef.current;
     setFilters(nextFilters);
-    const res = await api.searchPlayers({ game: selectedGame, ...nextFilters });
-    setPlayers(res.players);
-    setTotalOnline(res.totalOnline);
-    showToast(`${res.players.length} jogadores compatíveis encontrados.`);
+    setRefreshingData(true);
+    try {
+      const res = await api.searchPlayers({ game: selectedGame, ...nextFilters });
+      if (reqId === gameRequestSeqRef.current) {
+        setPlayers(res.players);
+        setTotalOnline(res.totalOnline);
+        setDataRefreshEpoch((e) => e + 1);
+        showToast(
+          `Filtros aplicados (${res.players.length} ${res.players.length === 1 ? 'parceiro encontrado' : 'parceiros encontrados'})`,
+          'success'
+        );
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Não foi possível aplicar os filtros.', 'error');
+    } finally {
+      if (reqId === gameRequestSeqRef.current) {
+        setRefreshingData(false);
+      }
+    }
   }
 
   async function handleClearFilters() {
+    const reqId = ++gameRequestSeqRef.current;
     setFilters(DEFAULT_FILTERS);
-    const res = await api.searchPlayers({ game: selectedGame, ...DEFAULT_FILTERS });
-    setPlayers(res.players);
-    setTotalOnline(res.totalOnline);
+    setRefreshingData(true);
+    try {
+      const res = await api.searchPlayers({ game: selectedGame, ...DEFAULT_FILTERS });
+      if (reqId === gameRequestSeqRef.current) {
+        setPlayers(res.players);
+        setTotalOnline(res.totalOnline);
+        setDataRefreshEpoch((e) => e + 1);
+        showToast('Filtros limpos', 'info');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Não foi possível limpar os filtros.', 'error');
+    } finally {
+      if (reqId === gameRequestSeqRef.current) {
+        setRefreshingData(false);
+      }
+    }
   }
 
   async function handleInvitePlayer(groupId: number, userId: number) {
     try {
       const res = await api.inviteToGroup(groupId, userId);
       setGroups(res.groups);
+      const target = players.find((p) => p.id === userId);
       if (res.inviteSent) {
         setInvitedUserIds((prev) => new Set(prev).add(userId));
-        showToast('Convite enviado! O jogador será notificado em tempo real.');
+        showToast(
+          target ? `Convite enviado para ${target.displayName}` : 'Convite enviado com sucesso',
+          'success'
+        );
       } else if (res.alreadyMember) {
-        showToast('Este jogador já faz parte do grupo.');
+        showToast('Este jogador já faz parte do grupo.', 'info');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Não foi possível enviar convite.');
+      showToast(err instanceof Error ? err.message : 'Não foi possível enviar convite.', 'error');
     }
   }
 
@@ -346,26 +417,65 @@ export const App: React.FC = () => {
       setGroups(res.groups);
       await loadWorkspaceData(selectedGame, filters);
       if (res.voiceRoom && res.voiceRoom.created) {
-        showToast('Convite aceito e canal de voz criado pelo Bot Discord!');
+        showToast('Convite aceito e canal de voz criado no Discord', 'success');
       } else {
-        showToast('Convite aceito! Você entrou no grupo.');
+        showToast('Convite aceito! Você entrou no grupo', 'success');
       }
       navigate('lobby');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Erro ao aceitar convite.');
+      showToast(err instanceof Error ? err.message : 'Erro ao aceitar convite.', 'error');
     }
   }
 
   async function handleDeclineInvite(inviteId: number) {
     await api.declineInvite(inviteId);
     await loadWorkspaceData(selectedGame, filters);
-    showToast('Convite recusado.');
+    showToast('Convite recusado', 'info');
   }
 
   async function handleRemoveMember(groupId: number, userId: number) {
     const res = await api.removeGroupMember(groupId, userId);
     setGroups(res.groups);
-    showToast('Vaga liberada no lobby.');
+    showToast('Integrante removido e vaga liberada', 'info');
+  }
+
+  function requestRemoveMember(groupId: number, userId: number) {
+    const targetGroup = groups.find((g) => g.id === groupId);
+    const targetMember = targetGroup?.members.find((m) => m.user.id === userId);
+    setConfirmAction({
+      kind: 'remove-member',
+      groupId,
+      userId,
+      displayName: targetMember?.user.displayName || 'este jogador',
+    });
+  }
+
+  function requestLeaveGroup(groupId: number) {
+    const targetGroup = groups.find((g) => g.id === groupId);
+    setConfirmAction({
+      kind: 'leave-group',
+      groupId,
+      groupName: targetGroup?.name || 'grupo atual',
+    });
+  }
+
+  async function handleConfirmCriticalAction() {
+    if (!confirmAction) return;
+    if (confirmAction.kind === 'leave-group') {
+      await handleLeaveGroup(confirmAction.groupId);
+      return;
+    }
+
+    const { groupId, userId } = confirmAction;
+    if (!prefersReducedMotion()) {
+      setRemovingMemberId(userId);
+      await new Promise((resolve) => window.setTimeout(resolve, 150));
+    }
+    try {
+      await handleRemoveMember(groupId, userId);
+    } finally {
+      setRemovingMemberId(null);
+    }
   }
 
   async function handleStartMatchmaking(groupId: number) {
@@ -376,18 +486,20 @@ export const App: React.FC = () => {
       if (res.invitesSent > 0) {
         if (res.voiceRoom && res.voiceRoom.created) {
           showToast(
-            `Encontramos ${res.invitesSent} parceiro(s) e o Bot já criou o canal de voz no Discord!`
+            `Encontramos ${res.invitesSent} parceiro(s) e o canal de voz foi criado no Discord`,
+            'success'
           );
         } else {
           showToast(
-            `Encontramos ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro compatível' : 'parceiros compatíveis'} e enviamos os convites!`
+            `Encontramos ${res.invitesSent} ${res.invitesSent === 1 ? 'parceiro compatível' : 'parceiros compatíveis'} e enviamos os convites`,
+            'success'
           );
         }
       } else {
-        showToast('Você entrou na fila. Aguardando parceiros compatíveis...');
+        showToast('Buscando parceiros compatíveis para o lobby...', 'info');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Erro ao iniciar matchmaking.');
+      showToast(err instanceof Error ? err.message : 'Erro ao iniciar busca de parceiros.', 'error');
     }
   }
 
@@ -395,13 +507,13 @@ export const App: React.FC = () => {
     const res = await api.cancelMatchmaking();
     setSearchingMatchmaking(res.searching);
     setQueueCount(res.queueCount);
-    showToast('Busca de jogadores cancelada.');
+    showToast('Busca de parceiros cancelada', 'info');
   }
 
   async function handleLeaveGroup(groupId: number) {
     const res = await api.leaveGroup(groupId);
     setGroups(res.groups);
-    showToast('Você saiu / redefiniu os membros convidados do grupo.');
+    showToast('Você saiu do grupo', 'info');
   }
 
   async function handleActivateGroup(groupId: number) {
@@ -413,7 +525,7 @@ export const App: React.FC = () => {
   async function handleSaveGroupFilters(groupId: number, nextFilters: FixedGroup['filters']) {
     const res = await api.updateGroupFilters(groupId, nextFilters);
     setGroups(res.groups);
-    showToast('Filtros do grupo atualizados.');
+    showToast('Filtros do grupo atualizados', 'success');
   }
 
   async function handleCreateGroup(payload: {
@@ -424,7 +536,7 @@ export const App: React.FC = () => {
   }) {
     const res = await api.createGroup(payload);
     setGroups(res.groups);
-    showToast(`Grupo "${payload.name}" salvo!`);
+    showToast(`Grupo fixo "${payload.name}" salvo`, 'success');
   }
 
   async function handleToggleAvailability() {
@@ -434,24 +546,46 @@ export const App: React.FC = () => {
     await loadWorkspaceData(selectedGame, filters);
     showToast(
       res.user.availabilityStatus
-        ? `Status ONLINE ativado${res.notifiedPartners ? ` (${res.notifiedPartners} parceiros notificados)` : '!'}`
-        : 'Status alterado para AUSENTE.'
+        ? `Disponibilidade ativada${res.notifiedPartners ? ` (${res.notifiedPartners} parceiros notificados)` : ''}`
+        : 'Status alterado para Ausente',
+      res.user.availabilityStatus ? 'success' : 'info'
     );
   }
 
   async function handleSyncTracker(targetGame?: GameCode) {
     const g = targetGame || selectedGame;
-    const res = await api.syncTracker({ game: g });
-    setUser(res.user);
-    await loadWorkspaceData(g, filters);
-    showToast(res.message);
-    return { synced: res.synced, message: res.message, source: res.source };
+    setRefreshingData(true);
+    try {
+      const res = await api.syncTracker({ game: g });
+      setUser(res.user);
+      await loadWorkspaceData(g, filters);
+      setDataRefreshEpoch((e) => e + 1);
+      showToast(res.message, res.synced ? 'success' : 'info');
+      return { synced: res.synced, message: res.message, source: res.source };
+    } finally {
+      setRefreshingData(false);
+    }
   }
 
   if (booting) {
+    const bootRoute: 'lobby' | 'buscar' | 'perfil' =
+      route === 'buscar' || route === 'perfil' ? route : 'lobby';
     return (
-      <div className="min-h-screen tactical-bg flex items-center justify-center text-[#9EB2C5] font-display text-lg tracking-widest uppercase">
-        Carregando Tryhard Hub...
+      <div className="min-h-screen flex flex-col tactical-bg" data-game={selectedGame}>
+        <TopNavbar
+          mode="app"
+          currentRoute={bootRoute}
+          onNavigate={navigate}
+          selectedGame={selectedGame}
+          onlineCount={globalOnlineCount}
+        />
+        {bootRoute === 'buscar' ? (
+          <FindPartnersSkeleton />
+        ) : bootRoute === 'perfil' ? (
+          <ProfileSkeleton selectedGame={selectedGame} />
+        ) : (
+          <LobbySkeleton />
+        )}
       </div>
     );
   }
@@ -459,27 +593,29 @@ export const App: React.FC = () => {
   const activeError = httpErrorCode || (route === 'error' ? routeErrorCode || 404 : null);
   if (activeError) {
     return (
-      <ErrorPage
-        code={activeError}
-        onRetry={() => {
-          setHttpErrorCode(null);
-          if (user) {
-            loadWorkspaceData(selectedGame, filters).catch(() => {});
-          } else {
-            window.location.reload();
-          }
-        }}
-        onGoHome={() => {
-          setHttpErrorCode(null);
-          navigate(user ? 'lobby' : 'login');
-        }}
-        onGoLogin={() => {
-          setHttpErrorCode(null);
-          setToken(null);
-          setUser(null);
-          navigate('login');
-        }}
-      />
+      <PageTransition routeKey={`error-${activeError}`} className="min-h-screen flex flex-col">
+        <ErrorPage
+          code={activeError}
+          onRetry={() => {
+            setHttpErrorCode(null);
+            if (user) {
+              loadWorkspaceData(selectedGame, filters).catch(() => {});
+            } else {
+              window.location.reload();
+            }
+          }}
+          onGoHome={() => {
+            setHttpErrorCode(null);
+            navigate(user ? 'lobby' : 'login');
+          }}
+          onGoLogin={() => {
+            setHttpErrorCode(null);
+            setToken(null);
+            setUser(null);
+            navigate('login');
+          }}
+        />
+      </PageTransition>
     );
   }
 
@@ -528,12 +664,14 @@ export const App: React.FC = () => {
     ...invitedUserIds,
     ...(activeGroup.pendingInvites?.map((i) => i.userId) || []),
   ]);
+  const activeAppRoute: 'lobby' | 'buscar' | 'perfil' =
+    route === 'buscar' || route === 'perfil' ? route : 'lobby';
 
   return (
-    <div className="min-h-screen flex flex-col tactical-bg">
+    <div className="min-h-screen flex flex-col tactical-bg" data-game={selectedGame}>
       <TopNavbar
         mode="app"
-        currentRoute={route === 'login' || route === 'register' ? 'lobby' : route}
+        currentRoute={activeAppRoute}
         onNavigate={navigate}
         user={user}
         selectedGame={selectedGame}
@@ -577,79 +715,90 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {(route === 'lobby' || route === 'login' || route === 'register') && (
-        <LobbyPage
-          selectedGame={selectedGame}
-          activeGroup={activeGroup}
-          allGroups={groups}
-          availablePlayers={players}
-          searchingMatchmaking={searchingMatchmaking}
-          queueCount={queueCount}
-          onInspectPlayer={(u) => setInspectedPlayer(u)}
-          onRemoveMember={handleRemoveMember}
-          onInvitePlayer={handleInvitePlayer}
-          onStartMatchmaking={handleStartMatchmaking}
-          onCancelMatchmaking={handleCancelMatchmaking}
-          onLeaveGroup={handleLeaveGroup}
-          onSaveGroupFilters={handleSaveGroupFilters}
-          onOpenCreateGroup={() => setCreateGroupOpen(true)}
-          onActivateGroup={handleActivateGroup}
-          onOpenVoiceRoom={() => setVoiceRoomOpen(true)}
-          onGoToFindPartners={() => navigate('buscar')}
-        />
-      )}
+      <PageTransition routeKey={activeAppRoute} className="flex-1 flex flex-col pb-[72px] lg:pb-0">
+        {activeAppRoute === 'lobby' && (
+          <LobbyPage
+            selectedGame={selectedGame}
+            activeGroup={activeGroup}
+            allGroups={groups}
+            availablePlayers={players}
+            searchingMatchmaking={searchingMatchmaking}
+            queueCount={queueCount}
+            invitedUserIds={mergedInvitedIds}
+            removingMemberId={removingMemberId}
+            loading={workspaceLoading}
+            refreshing={refreshingData}
+            onInspectPlayer={(u) => setInspectedPlayer(u)}
+            onRemoveMember={requestRemoveMember}
+            onInvitePlayer={handleInvitePlayer}
+            onStartMatchmaking={handleStartMatchmaking}
+            onCancelMatchmaking={handleCancelMatchmaking}
+            onLeaveGroup={requestLeaveGroup}
+            onSaveGroupFilters={handleSaveGroupFilters}
+            onOpenCreateGroup={() => setCreateGroupOpen(true)}
+            onActivateGroup={handleActivateGroup}
+            onOpenVoiceRoom={() => setVoiceRoomOpen(true)}
+            onGoToFindPartners={() => navigate('buscar')}
+          />
+        )}
 
-      {route === 'buscar' && (
-        <FindPartnersPage
-          selectedGame={selectedGame}
-          players={players}
-          totalOnline={totalOnline}
-          activeGroup={activeGroup}
-          groups={groups}
-          notifications={notifications}
-          invitedUserIds={mergedInvitedIds}
-          filters={filters}
-          feedbackSummary={feedbackSummary}
-          onSubmitFeedback={async (rating, comment) => {
-            const summary = await api.submitFeedback(rating, comment);
-            setFeedbackSummary(summary);
-            showToast('Obrigado pelo seu feedback!');
-          }}
-          onApplyFilters={handleApplyFilters}
-          onClearFilters={handleClearFilters}
-          onInvitePlayer={handleInvitePlayer}
-          onInspectPlayer={(u) => setInspectedPlayer(u)}
-          onOpenLobby={handleActivateGroup}
-          onCreateGroup={() => setCreateGroupOpen(true)}
-        />
-      )}
+        {activeAppRoute === 'buscar' && (
+          <FindPartnersPage
+            selectedGame={selectedGame}
+            players={players}
+            totalOnline={totalOnline}
+            activeGroup={activeGroup}
+            groups={groups}
+            notifications={notifications}
+            invitedUserIds={mergedInvitedIds}
+            filters={filters}
+            feedbackSummary={feedbackSummary}
+            loading={workspaceLoading}
+            refreshing={refreshingData}
+            refreshKey={dataRefreshEpoch}
+            onSubmitFeedback={async (rating, comment) => {
+              const summary = await api.submitFeedback(rating, comment);
+              setFeedbackSummary(summary);
+              showToast('Obrigado pelo seu feedback!', 'success');
+            }}
+            onApplyFilters={handleApplyFilters}
+            onClearFilters={handleClearFilters}
+            onInvitePlayer={handleInvitePlayer}
+            onInspectPlayer={(u) => setInspectedPlayer(u)}
+            onOpenLobby={handleActivateGroup}
+            onCreateGroup={() => setCreateGroupOpen(true)}
+          />
+        )}
 
-      {route === 'perfil' && (
-        <ProfilePage
-          user={user}
-          selectedGame={selectedGame}
-          matches={matches}
-          groups={groups}
-          notifications={notifications}
-          onEditProfile={() => setEditProfileOpen(true)}
-          onOpenVerifyRiot={() => setRiotVerifyOpen(true)}
-          onSaveManualStats={async (payload) => {
-            const res = await api.updateProfile({ ...payload, manualStats: true });
-            setUser(res.user);
-            await loadWorkspaceData(selectedGame, filters);
-            showToast('Estatísticas atualizadas (exibidas como Não verificado para outros jogadores).');
-          }}
-          onSyncTracker={handleSyncTracker}
-          onSelectMatch={(m) => setMatchModalTarget(m)}
-          onOpenLobby={handleActivateGroup}
-          onInviteToGroup={(groupId) => {
-            const candidate = players.find((p) => !activeMemberIds.has(p.id));
-            if (candidate) handleInvitePlayer(groupId, candidate.id);
-            else navigate('buscar');
-          }}
-          onCreateGroup={() => setCreateGroupOpen(true)}
-        />
-      )}
+        {activeAppRoute === 'perfil' && (
+          <ProfilePage
+            user={user}
+            selectedGame={selectedGame}
+            matches={matches}
+            groups={groups}
+            notifications={notifications}
+            loading={workspaceLoading}
+            refreshing={refreshingData}
+            onEditProfile={() => setEditProfileOpen(true)}
+            onOpenVerifyRiot={() => setRiotVerifyOpen(true)}
+            onSaveManualStats={async (payload) => {
+              const res = await api.updateProfile({ ...payload, manualStats: true });
+              setUser(res.user);
+              await loadWorkspaceData(selectedGame, filters);
+              showToast('Perfil atualizado (estatísticas exibidas como Não verificado)', 'success');
+            }}
+            onSyncTracker={handleSyncTracker}
+            onSelectMatch={(m) => setMatchModalTarget(m)}
+            onOpenLobby={handleActivateGroup}
+            onInviteToGroup={(groupId) => {
+              const candidate = players.find((p) => !activeMemberIds.has(p.id));
+              if (candidate) handleInvitePlayer(groupId, candidate.id);
+              else navigate('buscar');
+            }}
+            onCreateGroup={() => setCreateGroupOpen(true)}
+          />
+        )}
+      </PageTransition>
 
       {inspectedPlayer && (
         <PlayerProfileModal
@@ -677,14 +826,14 @@ export const App: React.FC = () => {
             const res = await api.updateProfile(payload);
             setUser(res.user);
             await loadWorkspaceData(selectedGame, filters);
-            showToast('Perfil e preferências atualizados!');
+            showToast('Perfil atualizado', 'success');
           }}
           onAccountDeleted={() => {
             setEditProfileOpen(false);
             setToken(null);
             setUser(null);
             navigate('login');
-            showToast('Sua conta e todos os seus dados foram excluídos permanentemente.');
+            showToast('Sua conta e todos os seus dados foram excluídos permanentemente.', 'info');
           }}
         />
       )}
@@ -729,15 +878,35 @@ export const App: React.FC = () => {
           onVerified={(updatedUser, msg) => {
             setUser(updatedUser);
             loadWorkspaceData(selectedGame, filters);
-            showToast(msg);
+            showToast(msg, 'success');
           }}
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-12 right-5 z-50 px-4 py-2.5 rounded-[4px] bg-[#101C28] border border-[#2DD4A0]/60 text-[12px] text-white shadow-2xl">
-          {toast}
-        </div>
+      {confirmAction && (
+        <ConfirmDialog
+          testId={
+            confirmAction.kind === 'leave-group'
+              ? 'confirm-leave-group'
+              : 'confirm-remove-member'
+          }
+          title={
+            confirmAction.kind === 'leave-group'
+              ? 'Sair do grupo atual?'
+              : `Remover ${confirmAction.displayName}?`
+          }
+          description={
+            confirmAction.kind === 'leave-group'
+              ? `Você sairá de "${confirmAction.groupName}" ou liberará os integrantes convidados do lobby.`
+              : `${confirmAction.displayName} deixará a vaga no lobby e o slot voltará a ficar aberto para outros jogadores.`
+          }
+          confirmLabel={
+            confirmAction.kind === 'leave-group' ? 'Sair do grupo' : 'Remover'
+          }
+          cancelLabel="Cancelar"
+          onConfirm={handleConfirmCriticalAction}
+          onCancel={() => setConfirmAction(null)}
+        />
       )}
     </div>
   );

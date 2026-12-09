@@ -2,12 +2,14 @@ import React from 'react';
 
 interface BrandLogoProps {
   showWordmark?: boolean;
+  hideWordmarkOnMobile?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   showWordmark = true,
+  hideWordmarkOnMobile = false,
   size = 'md',
   className = '',
 }) => {
@@ -38,7 +40,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       </svg>
       {showWordmark && (
         <span
-          className={`font-brand font-bold italic tracking-[0.06em] uppercase text-white leading-none ${textSizes[size]}`}
+          className={`font-brand font-bold italic tracking-[0.06em] uppercase text-white leading-none ${
+            hideWordmarkOnMobile ? 'hidden sm:inline ' : ''
+          }${textSizes[size]}`}
         >
           TRYHARD HUB
         </span>

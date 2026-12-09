@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldCheck } from 'lucide-react';
+import { Modal } from './Modal';
 
 interface LgpdTermsModalProps {
   onClose: () => void;
@@ -7,23 +8,30 @@ interface LgpdTermsModalProps {
 
 export const LgpdTermsModal: React.FC<LgpdTermsModalProps> = ({ onClose }) => {
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[560px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
-            <h2 className="font-display font-bold text-[15px] uppercase tracking-[0.04em] text-white">
-              Termos de Uso e Política de Privacidade
-            </h2>
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[560px]"
+      testId="terms-modal"
+      ariaLabel="Termos de Uso e Política de Privacidade"
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#2DD4A0]" />
+              <h2 className="font-display font-bold text-[15px] uppercase tracking-[0.04em] text-white">
+                Termos de Uso e Política de Privacidade
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={requestClose}
+              className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[#9FB2C5] hover:text-white cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
         <div className="p-5 space-y-3 text-[12px] text-[#B8C7D6] max-h-[70vh] overflow-y-auto custom-scroll leading-relaxed">
           <p>
@@ -46,14 +54,15 @@ export const LgpdTermsModal: React.FC<LgpdTermsModalProps> = ({ onClose }) => {
           <div className="pt-2 flex justify-end">
             <button
               type="button"
-              onClick={onClose}
-              className="px-5 h-9 rounded bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] cursor-pointer"
+              onClick={requestClose}
+              className="px-5 h-9 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold uppercase tracking-[0.05em] transition-[color,background-color] duration-150 ease-out cursor-pointer"
             >
               Entendi e Fechar
             </button>
           </div>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

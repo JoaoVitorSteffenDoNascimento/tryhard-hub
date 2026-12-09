@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { TopNavbar } from '../components/TopNavbar';
+import { PageTransition } from '../components/PageTransition';
 import { LgpdTermsModal } from '../components/LgpdTermsModal';
 import {
   OBJECTIVES,
@@ -143,10 +144,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
     <div className="min-h-screen flex flex-col tactical-bg relative overflow-hidden">
       <TopNavbar mode="auth-register" currentRoute="register" onNavigate={onNavigate} />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
+      <PageTransition routeKey="register" className="flex-1 flex flex-col">
+        <main className="flex-1 flex items-center justify-center px-3.5 sm:px-4 py-5 sm:py-8">
         <div className="w-full max-w-[830px] grid grid-cols-1 md:grid-cols-[1fr_1.03fr] gap-5 items-stretch">
           {/* Card Esquerdo: Stepper vertical exato à Imagem 4 */}
-          <section className="relative bg-[#0D1620]/90 border border-[#233649] p-8 flex flex-col justify-between overflow-hidden">
+          <section
+            data-testid="register-hero-card"
+            className="order-2 md:order-1 relative bg-[#0D1620]/90 border border-[#233649] p-5 sm:p-8 flex flex-col justify-between overflow-hidden"
+          >
             <CornerBrackets color="border-[#3E5871]" />
 
             <svg
@@ -162,7 +167,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
             <div className="relative z-10">
               <BrandLogo size="lg" showWordmark={false} />
 
-              <h1 className="mt-7 font-display font-bold text-[36px] leading-[1.03] tracking-[0.02em] uppercase text-white">
+              <h1 className="mt-5 sm:mt-7 font-display font-bold text-[28px] sm:text-[36px] leading-[1.03] tracking-[0.02em] uppercase text-white">
                 CRIE SUA CONTA
               </h1>
 
@@ -210,9 +215,32 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
           </section>
 
           {/* Card Direito: Formulário por passo */}
-          <section className="relative bg-[#0D1620]/95 border border-[#2A4258] p-1.5">
+          <section
+            data-testid="register-form-card"
+            className="order-1 md:order-2 relative bg-[#0D1620]/95 border border-[#2A4258] p-1.5"
+          >
             <CornerBrackets color="border-[#527494]" />
-            <div className="border border-[#1A2B3B] bg-[#0E1722]/95 p-7 h-full flex flex-col justify-center">
+            <div className="border border-[#1A2B3B] bg-[#0E1722]/95 p-5 sm:p-7 h-full flex flex-col justify-center">
+              <div className="md:hidden mb-4 pb-3 border-b border-[#1A2B3B]">
+                <div className="flex items-center justify-between text-[10px] font-display font-bold uppercase tracking-[0.06em] text-[#9FB2C4] mb-1.5">
+                  <span>PASSO 0{step} / 03</span>
+                  <span className="text-white">{stepsMeta[step - 1].title}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {stepsMeta.map((s) => (
+                    <span
+                      key={s.num}
+                      className={`h-[3px] ${
+                        step === s.id
+                          ? 'bg-[#FF4655]'
+                          : step > s.id
+                            ? 'bg-[#2DD4A0]'
+                            : 'bg-[#24384C]'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
               {error && (
                 <div className="mb-3 px-3 py-2 rounded bg-[#FF4655]/15 border border-[#FF4655]/50 text-[12px] text-[#FF99A1]">
                   {error}
@@ -240,7 +268,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Steffen#BR1"
-                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                      className="th-input w-full h-11 md:h-10 px-3 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                     />
                   </div>
 
@@ -254,7 +282,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="steffen@tryhardhub.com"
-                      className="w-full h-10 px-3 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                      className="th-input w-full h-11 md:h-10 px-3 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                     />
                   </div>
 
@@ -269,12 +297,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full h-10 pl-3 pr-10 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                        className="th-input w-full h-11 md:h-10 pl-3 pr-10 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                       />
                       <button
                         type="button"
+                        aria-label={showPass1 ? 'Ocultar senha' : 'Mostrar senha'}
                         onClick={() => setShowPass1((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8DA2B6] hover:text-white cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-none text-[#8DA2B6] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
                       >
                         {showPass1 ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -292,12 +321,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full h-10 pl-3 pr-10 rounded-[3px] bg-[#131F2C] border border-[#2D4359] focus:border-[#5D87AE] focus:outline-none text-[13px] text-white placeholder-[#687F95]"
+                        className="th-input w-full h-11 md:h-10 pl-3 pr-10 bg-[#131F2C] text-[13px] text-white placeholder-[#7F95AA]"
                       />
                       <button
                         type="button"
+                        aria-label={showPass2 ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
                         onClick={() => setShowPass2((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8DA2B6] hover:text-white cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-none text-[#8DA2B6] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
                       >
                         {showPass2 ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -307,8 +337,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                   <div className="flex items-start gap-2 text-[11px] text-[#C8D5E3] pt-0.5 text-left">
                     <button
                       type="button"
+                      role="checkbox"
+                      aria-checked={acceptedLgpd}
+                      aria-label="Aceitar Termos de Uso e Política de Privacidade"
                       onClick={() => setAcceptedLgpd((v) => !v)}
-                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer ${
+                      className={`w-4 h-4 rounded-none border-2 flex items-center justify-center shrink-0 mt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer ${
                         acceptedLgpd
                           ? 'bg-white border-white text-[#0D1620]'
                           : 'bg-[#131F2C] border-[#385068]'
@@ -330,7 +363,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
 
                   <button
                     type="submit"
-                    className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase shadow-[0_6px_22px_rgba(255,61,78,0.28)] transition cursor-pointer mt-1"
+                    className="th-press w-full h-11 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase shadow-[0_6px_22px_rgba(255,61,78,0.28)] cursor-pointer mt-1"
                   >
                     CRIAR CONTA E AVANÇAR
                   </button>
@@ -611,7 +644,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 rounded-[3px] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase cursor-pointer disabled:opacity-60"
+                    className="th-press w-full h-11 rounded-none border-2 border-[#FF4655] bg-[#FF3D4E] hover:bg-[#FF5261] text-white font-display font-bold text-[14px] tracking-[0.06em] uppercase cursor-pointer disabled:opacity-60"
                   >
                     {loading ? 'FINALIZANDO...' : 'CONCLUIR CADASTRO E ENTRAR'}
                   </button>
@@ -620,7 +653,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onAuthen
             </div>
           </section>
         </div>
-      </main>
+        </main>
+      </PageTransition>
 
       {lgpdOpen && <LgpdTermsModal onClose={() => setLgpdOpen(false)} />}
     </div>

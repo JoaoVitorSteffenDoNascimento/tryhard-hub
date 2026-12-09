@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { X, Volume2, Copy, Check, ExternalLink, Trash2, Bot, Mic } from 'lucide-react';
+import { Modal } from './Modal';
+import { TacticalImage } from './TacticalImage';
+import { useToast } from './ToastProvider';
+import { getVisualAssetForGame, resolveGameProfile } from '../constants/gameOptions';
 import type { FixedGroup } from '../types';
 import { api } from '../services/api';
 
@@ -21,6 +25,7 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const { showToast } = useToast();
   const activeDiscordUrl = group.voiceInviteUrl || group.customDiscordUrl || '';
   const jitsiUrl = group.jitsiUrl || `https://meet.jit.si/TryhardHub-Squad-${group.id}`;
 
@@ -28,7 +33,8 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
     if (!url) return;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    showToast('Contato copiado para a área de transferência', 'success');
+    setTimeout(() => setCopied(false), 1600);
   }
 
   async function handleProvisionBotRoom() {
@@ -82,23 +88,34 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-[640px] hud-panel rounded-[6px] border border-[#2D445B] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
-          <div>
-            <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
-              Sala de Voz • {group.name}
-            </h2>
-            <p className="text-[11px] text-[#2DD4A0]">
-              {group.voiceChannelName
-                ? `Canal ativo no Discord: ${group.voiceChannelName}`
-                : 'Bot Tryhard Hub no Discord ou sala de voz direto no navegador'}
-            </p>
+    <Modal
+      onClose={onClose}
+      maxWidthClass="max-w-[640px]"
+      testId="voice-room-modal"
+      ariaLabel={`Sala de Voz • ${group.name}`}
+    >
+      {({ requestClose }) => (
+        <>
+          <div className="px-5 py-3.5 border-b border-[#1E3144] flex items-center justify-between bg-[#0C141D]">
+            <div>
+              <h2 className="font-display font-bold text-[16px] uppercase tracking-[0.04em] text-white">
+                Sala de Voz • {group.name}
+              </h2>
+              <p className="text-[11px] text-[#2DD4A0]">
+                {group.voiceChannelName
+                  ? `Canal ativo no Discord: ${group.voiceChannelName}`
+                  : 'Bot Tryhard Hub no Discord ou sala de voz direto no navegador'}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={requestClose}
+              className="p-1 text-[#9FB2C5] hover:text-white transition-[color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="text-[#9FB2C5] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
         <div className="px-5 pt-3 flex items-center gap-2 border-b border-[#1A2B3C]">
           <button
@@ -184,9 +201,9 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
                       <button
                         type="button"
                         onClick={() => copyLink(activeDiscordUrl)}
-                        className="px-2.5 h-8 rounded bg-[#182738] border border-[#2C4257] text-white inline-flex items-center gap-1 cursor-pointer"
+                        className="th-press px-2.5 h-8 rounded-none bg-[#182738] hover:bg-[#22364C] border border-[#2C4257] text-white inline-flex items-center gap-1 cursor-pointer"
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-[#2DD4A0]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? <Check className="w-3.5 h-3.5 text-[#2DD4A0] th-copy-confirmed" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copied ? 'Copiado' : 'Copiar'}</span>
                       </button>
                       {group.voiceChannelId && (
@@ -215,11 +232,23 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
                       className="rounded bg-[#121D29] border border-[#223548] px-3 py-2 flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={m.user.discordAvatarUrl || `/assets/agents/icon-${m.user.avatarAgent || 'omen'}.png`}
-                          alt={m.user.displayName}
-                          className="w-7 h-7 rounded-full border border-[#324960] object-cover"
-                        />
+                        {(() => {
+                          const groupGame = group.game || 'VALORANT';
+                          const gp = resolveGameProfile(m.user, groupGame);
+                          return (
+                            <TacticalImage
+                              src={
+                                m.user.discordAvatarUrl ||
+                                getVisualAssetForGame(groupGame, gp.avatarItem || m.user.avatarAgent, gp.roleName, 'icon')
+                              }
+                              fallbackSrc={getVisualAssetForGame(groupGame, undefined, gp.roleName, 'icon')}
+                              alt={m.user.displayName}
+                              width={28}
+                              height={28}
+                              className="w-7 h-7 aspect-square rounded-full border border-[#324960] bg-[#0B121A] object-cover shrink-0"
+                            />
+                          );
+                        })()}
                         <div className="min-w-0">
                           <div className="text-[12px] font-semibold text-white truncate">{m.user.displayName}</div>
                           <div className="text-[10px] text-[#889CB0]">
@@ -262,7 +291,7 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
                   <ExternalLink className="w-3 h-3" /> Abrir em nova aba
                 </a>
               </div>
-              <div className="w-full h-[380px] rounded overflow-hidden border border-[#283E54] bg-[#0B121A]">
+              <div className="w-full h-[380px] rounded-none overflow-hidden border border-[#283E54] bg-[#0B121A]">
                 <iframe
                   title={`Sala de Voz ${group.name}`}
                   src={`${jitsiUrl}#config.prejoinPageEnabled=false&config.startWithVideoMuted=true`}
@@ -273,7 +302,8 @@ export const VoiceRoomModal: React.FC<VoiceRoomModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { TacticalImage } from './TacticalImage';
 import type { GameCode } from '../types';
 
 const VALORANT_PNG_MAP: Record<string, string> = {
@@ -76,21 +77,26 @@ export const RankBadge: React.FC<RankBadgeProps> = ({
   className = '',
 }) => {
   const iconSize = size === 'xs' ? 'w-3.5 h-3.5' : size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
+  const px = size === 'xs' ? 14 : size === 'sm' ? 16 : 20;
   const valSlug = !game || game === 'VALORANT' ? rankTierToSlug(rankTier) : '';
   const color = resolveRankColor(rankTier, game);
 
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
       {valSlug ? (
-        <img
+        <TacticalImage
           src={`/assets/ranks/${valSlug}.png`}
           alt={rankTier}
-          className={`${iconSize} object-contain shrink-0`}
+          width={px}
+          height={px}
+          className={`${iconSize} aspect-square object-contain shrink-0`}
         />
       ) : (
         <svg
           viewBox="0 0 24 24"
-          className={`${iconSize} shrink-0`}
+          width={px}
+          height={px}
+          className={`${iconSize} aspect-square shrink-0`}
           aria-hidden="true"
         >
           {game === 'CS2' ? (

@@ -29,6 +29,30 @@ export const GAME_LABELS: Record<GameCode, string> = {
   LOL: 'League of Legends (LoL)',
 };
 
+export const GAME_ACCENTS: Record<
+  GameCode,
+  { hex: string; softBg: string; border: string; label: string }
+> = {
+  VALORANT: {
+    hex: '#FF4655',
+    softBg: 'rgba(255, 70, 85, 0.14)',
+    border: 'rgba(255, 70, 85, 0.48)',
+    label: 'VALORANT',
+  },
+  CS2: {
+    hex: '#E5A93C',
+    softBg: 'rgba(229, 169, 60, 0.14)',
+    border: 'rgba(229, 169, 60, 0.48)',
+    label: 'CS2',
+  },
+  LOL: {
+    hex: '#0AC8B9',
+    softBg: 'rgba(10, 200, 185, 0.14)',
+    border: 'rgba(10, 200, 185, 0.48)',
+    label: 'League of Legends',
+  },
+};
+
 export const RANKS_BY_GAME: Record<GameCode, string[]> = {
   VALORANT: [
     'Ferro I', 'Ferro II', 'Ferro III',
